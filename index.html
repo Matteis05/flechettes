@@ -1269,11 +1269,11 @@ function libelle(d){
 }
 
 /* ---------- pilotage du micro ---------- */
-/* Une seule instance de reconnaissance, réutilisée à chaque prise de parole.
-   Chaque appui porte un numéro de session : les rappels d'un appui précédent
-   sont ignorés, pour qu'une dictée n'annule jamais la suivante. */
+/* Une instance neuve à chaque prise de parole : Safari iOS ne relance pas
+   la capture sur un objet déjà utilisé. L'ancienne est détachée puis avortée.
+   Chaque appui porte un numéro de session, les rappels périmés sont ignorés. */
 let rec=null, doigt=false, txtFinal='', txtInterim='';
-let traite=true, relances=0, session=0, secours=null, timerRepos=null;
+let traite=true, relances=0, session=0, secours=null, timerRepos=null, soucis='';
 
 function etatVoix(cls,texte){
   const b=$('#btn-voix'); if(!b) return;
@@ -1285,46 +1285,61 @@ function reposVoix(delai){
   clearTimeout(timerRepos);
   timerRepos = setTimeout(()=>{ if(!doigt) etatVoix('','Maintenir pour dicter'); }, delai||1800);
 }
-function obtenirRec(){
-  if(rec) return rec;
-  rec = new SR();
-  rec.lang='fr-FR'; rec.continuous=false; rec.interimResults=true; rec.maxAlternatives=1;
-  rec.onresult = e=>{
+function detruireRec(){
+  if(!rec) return;
+  const vieux = rec; rec = null;
+  vieux.onresult=null; vieux.onend=null; vieux.onerror=null; vieux.onstart=null;
+  try{ vieux.abort(); }catch(e){ try{ vieux.stop(); }catch(e2){} }
+}
+function demarrerRec(reprise){
+  if(!doigt) return;
+  const s = session;
+  let r;
+  try{ r = new SR(); }
+  catch(e){ doigt=false; traite=true; etatVoix('ko','Micro indisponible'); reposVoix(2600); return; }
+  r.lang='fr-FR'; r.continuous=false; r.interimResults=true; r.maxAlternatives=1;
+  r.onresult = e=>{
+    if(s!==session) return;
     txtInterim='';
     for(let i=e.resultIndex;i<e.results.length;i++){
-      const r=e.results[i];
-      if(r.isFinal) txtFinal += ' '+r[0].transcript;
-      else txtInterim += ' '+r[0].transcript;
+      const z=e.results[i];
+      if(z.isFinal) txtFinal += ' '+z[0].transcript;
+      else txtInterim += ' '+z[0].transcript;
     }
     if(doigt){
       const vu=(txtFinal+' '+txtInterim).trim();
       etatVoix('ecoute', vu ? vu.slice(-34) : 'Parlez…');
     }
   };
-  rec.onerror = e=>{
+  r.onerror = e=>{
+    if(s!==session) return;
+    soucis = e.error || 'erreur';
     if(e.error==='not-allowed' || e.error==='service-not-allowed'){
       doigt=false; traite=true; clearTimeout(secours);
       etatVoix('ko','Micro refusé'); reposVoix(2800);
     }
-    /* no-speech, aborted, network : onend prend le relais */
   };
-  rec.onend = ()=>{
-    if(doigt && relances<10){ relances++; setTimeout(demarrerRec,60); return; }
+  r.onend = ()=>{
+    if(s!==session) return;
+    if(doigt && relances<10){ relances++; setTimeout(()=>{ if(s===session) demarrerRec(true); }, 90); return; }
     traiterDictee();
   };
-  return rec;
-}
-function demarrerRec(){
-  if(!doigt) return;
-  try{ obtenirRec().start(); }catch(err){ /* déjà démarrée */ }
+  rec = r;
+  try{ r.start(); }
+  catch(err){
+    soucis = 'start ' + ((err && err.name) || 'err');
+    // le micro n'est pas encore libéré : on retente une fois
+    if(!reprise) setTimeout(()=>{ if(s===session && doigt){ detruireRec(); demarrerRec(true); } }, 180);
+  }
 }
 function demarrerEcoute(){
   if(!SR || doigt || !ETAT || ETAT.fini) return;
   clearTimeout(secours); clearTimeout(timerRepos);
   session++; doigt=true; traite=false; relances=0;
-  txtFinal=''; txtInterim='';
+  txtFinal=''; txtInterim=''; soucis='';
   etatVoix('ecoute','Parlez…');
-  demarrerRec();
+  detruireRec();
+  demarrerRec(false);
 }
 function arreterEcoute(){
   if(!doigt) return;
@@ -1333,13 +1348,17 @@ function arreterEcoute(){
   try{ rec && rec.stop(); }catch(e){}
   clearTimeout(secours);
   const s=session;
-  secours = setTimeout(()=>{ if(s===session) traiterDictee(); }, 1100);
+  secours = setTimeout(()=>{ if(s===session) traiterDictee(); }, 1200);
 }
 function traiterDictee(){
   if(traite) return;
   traite=true; clearTimeout(secours);
+  detruireRec();
   const phrase = (txtFinal+' '+txtInterim).trim();
-  if(!phrase){ etatVoix('ko','Rien entendu'); reposVoix(); return; }
+  if(!phrase){
+    etatVoix('ko','Rien entendu' + (soucis ? ' · '+soucis : ''));
+    reposVoix(soucis?3000:1800); return;
+  }
   const darts = analyserPhrase(phrase);
   if(!darts.length){ etatVoix('ko','Pas compris : '+phrase.slice(0,24)); reposVoix(2600); return; }
   const poses=[];
