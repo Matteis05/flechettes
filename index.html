@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3a2415">
+<title>Fléchettes</title>
+<style>
+:root{
+  --bois1:#4a2f1b; --bois2:#3a2415; --bois3:#2a1a0f;
+  --or:#f0c75e; --or-clair:#ffe9a8; --or-sombre:#8a6420;
+  --vert:#22a45d; --vert-clair:#4ade80;
+  --rouge:#d94b4b; --rouge-vif:#ef5350;
+  --bleu:#3b82f6; --turquoise:#2dd4bf;
+  --violet:#8b5cf6; --orange:#e8871e;
+  --texte:#f6ecd8; --texte-doux:#c9b08a;
+  --panneau:rgba(24,14,7,.72);
+  --bord:rgba(240,199,94,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:'Segoe UI',Roboto,-apple-system,'Helvetica Neue',sans-serif;
+  color:var(--texte);
+  background:var(--bois2);
+  overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;
+}
+/* ---------- fond bois ---------- */
+#bois{position:fixed;inset:0;z-index:-2;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(0,0,0,.34) 0px, rgba(0,0,0,.34) 2px,
+      rgba(0,0,0,0) 3px, rgba(0,0,0,0) 74px,
+      rgba(0,0,0,.34) 75px, rgba(0,0,0,.34) 78px),
+    repeating-linear-gradient(91deg,
+      rgba(255,220,160,.05) 0px, rgba(255,220,160,.05) 1px,
+      rgba(0,0,0,.05) 2px, rgba(0,0,0,.05) 5px,
+      rgba(255,190,120,.04) 6px, rgba(255,190,120,.04) 9px,
+      rgba(0,0,0,.06) 10px, rgba(0,0,0,.06) 14px),
+    radial-gradient(120% 80% at 50% 0%, #5c3c22 0%, #3e2716 45%, #24150c 100%);
+}
+#bois::after{content:'';position:absolute;inset:0;
+  background:radial-gradient(70% 50% at 50% 32%, rgba(255,214,150,.16), transparent 70%);}
+
+/* ---------- écrans ---------- */
+.ecran{display:none;min-height:100%;padding:14px 12px 28px;max-width:560px;margin:0 auto}
+.ecran.actif{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+.cadre{border:1px solid var(--bord);border-radius:20px;background:var(--panneau);
+  box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);}
+
+/* ---------- accueil ---------- */
+.entete{padding:16px 18px 14px;margin-bottom:14px}
+.entete h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px;
+  color:var(--or);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.entete p{margin:6px 0 0;font-size:14px;color:var(--texte-doux);line-height:1.35}
+
+.rangee-x01{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px}
+.tuile-x01{border:none;border-radius:16px;padding:14px 4px 15px;cursor:pointer;
+  background:linear-gradient(160deg,#e14b4b,#a51f28);
+  box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 18px rgba(0,0,0,.4);
+  color:#fff;font-family:inherit;transition:transform .09s}
+.tuile-x01 small{display:block;font-size:10px;letter-spacing:2px;opacity:.8;font-weight:700}
+.tuile-x01 b{display:block;font-size:23px;font-weight:800;margin-top:2px}
+.tuile-x01:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+
+.grille-jeux{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.tuile{position:relative;border:none;border-radius:18px;min-height:104px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:10px 6px;color:#fff;font-family:inherit;font-size:16px;font-weight:800;
+  line-height:1.15;text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.45);
+  box-shadow:0 5px 0 rgba(0,0,0,.32),0 9px 20px rgba(0,0,0,.38);
+  transition:transform .09s}
+.tuile:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.32)}
+.tuile .puce{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--vert-clair);
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--vert-clair)}
+.tuile.bientot{opacity:.62}
+.tuile.bientot .puce{border-color:rgba(255,255,255,.4);color:rgba(255,255,255,.4)}
+
+/* ---------- listes joueurs ---------- */
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:16px;cursor:pointer;
+  font-family:inherit;font-size:17px;font-weight:700;color:#fff;margin-bottom:11px;
+  box-shadow:0 4px 0 rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.32);transition:transform .09s}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.btn-vert{background:linear-gradient(160deg,#27b567,#17864a)}
+.btn-gris{background:linear-gradient(160deg,#4b5a6b,#333f4d)}
+.btn-orange{background:linear-gradient(160deg,#e8901e,#b96a10)}
+.btn-violet{background:linear-gradient(160deg,#9d5cf6,#6d31d9)}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.btn:disabled:active{transform:none}
+
+.titre-section{margin:18px 2px 10px;font-size:21px;font-weight:800;color:var(--vert-clair)}
+
+.ligne-joueur{display:flex;align-items:center;gap:14px;padding:13px 15px;margin-bottom:9px;
+  border:1px solid rgba(240,199,94,.22);border-radius:16px;background:rgba(20,12,6,.55);
+  cursor:pointer;transition:background .15s,border-color .15s}
+.ligne-joueur.coche{background:rgba(34,164,93,.2);border-color:var(--vert-clair)}
+.case{width:26px;height:26px;border-radius:7px;border:2px solid rgba(255,255,255,.35);
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}
+.ligne-joueur.coche .case{background:var(--vert);border-color:var(--vert-clair)}
+.avatar{width:46px;height:46px;border-radius:50%;flex:0 0 auto;
+  border:2px solid rgba(240,199,94,.45);background:rgba(0,0,0,.35);
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:var(--or)}
+.ligne-joueur.coche .avatar{border-color:var(--vert-clair)}
+.nom-joueur{flex:1;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suppr{background:none;border:none;color:rgba(255,255,255,.35);font-size:22px;padding:4px 6px;cursor:pointer}
+.vide{padding:26px 16px;text-align:center;color:var(--texte-doux);font-size:14px;line-height:1.5}
+
+.ou{text-align:center;color:var(--texte-doux);margin:4px 0 11px;font-size:14px}
+
+/* ---------- ordre ---------- */
+.ligne-ordre{display:flex;align-items:center;gap:13px;padding:13px 15px;margin-bottom:9px;
+  border:1.5px solid rgba(232,135,30,.55);border-radius:16px;
+  background:linear-gradient(100deg,rgba(140,78,20,.55),rgba(90,50,14,.5));
+  touch-action:none}
+.ligne-ordre.attrape{opacity:.5;border-style:dashed}
+.rang{width:34px;height:34px;border-radius:50%;flex:0 0 auto;background:var(--orange);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#2a1a0f}
+.poignee{color:var(--or);font-size:21px;letter-spacing:1px;padding:8px 6px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.fleches{display:flex;flex-direction:column;gap:3px}
+.fleches button{background:rgba(0,0,0,.3);border:1px solid rgba(240,199,94,.3);color:var(--or);
+  border-radius:7px;width:34px;height:23px;font-size:12px;cursor:pointer;padding:0}
+
+.option-partie{display:flex;align-items:center;gap:13px;padding:14px 15px;margin-bottom:12px;
+  border:1px solid rgba(240,199,94,.25);border-radius:16px;background:rgba(20,12,6,.5);cursor:pointer}
+.option-partie .txt{flex:1;font-size:15px;line-height:1.3}
+.option-partie .txt small{display:block;color:var(--texte-doux);font-size:12.5px;margin-top:3px}
+
+/* ---------- écran de jeu ---------- */
+#screen-game{
+  padding:6px 10px 8px;
+  height:100vh;height:100dvh;
+  display:none;flex-direction:column;gap:5px;overflow:hidden;
+}
+#screen-game.actif{display:flex}
+body.en-jeu{overflow:hidden;position:fixed;inset:0;width:100%}
+.barre-haut{display:flex;align-items:flex-start;gap:8px;flex:0 0 auto}
+.ico{width:clamp(42px,12vw,54px);height:clamp(38px,10vw,46px);flex:0 0 auto;border-radius:13px;cursor:pointer;
+  border:1.5px solid rgba(240,199,94,.5);background:rgba(20,12,6,.6);
+  color:var(--or);font-size:20px;display:flex;align-items:center;justify-content:center}
+.ico:disabled{opacity:.3;border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.3)}
+.pile-annule{display:flex;flex-direction:column;gap:5px}
+.bandeau{flex:1;text-align:center;padding:0 8px}
+.bandeau .gros{font-size:clamp(28px,9vw,42px);font-weight:800;color:var(--or-clair);line-height:1.05;
+  text-shadow:0 3px 14px rgba(0,0,0,.7)}
+.bandeau .sous{font-size:clamp(11px,3.2vw,13.5px);color:var(--or);margin-top:2px;font-weight:600}
+.bandeau.pastille{flex:0 1 auto;margin:0 auto;border:1.5px solid rgba(240,199,94,.5);
+  border-radius:16px;background:rgba(20,12,6,.55);padding:5px 18px}
+.bandeau.pastille .gros{font-size:clamp(22px,7vw,30px)}
+
+.zone-cible{position:relative;flex:1 1 0;min-height:86px;overflow:visible}
+#cible{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))}
+.seg{transition:filter .12s}
+.seg.cible-active{
+  fill:#ffcf3d !important;stroke:#fff3c4;stroke-width:1.5;
+  filter:drop-shadow(0 0 7px #ffb020) drop-shadow(0 0 18px #ff9500);
+  animation:battement 1.7s ease-in-out infinite}
+@keyframes battement{0%,100%{opacity:.82}50%{opacity:1}}
+.seg.allume{
+  fill:url(#neonGrad) !important;
+  stroke:#ffffff;stroke-width:1.6;stroke-opacity:.8;
+  filter:drop-shadow(0 0 6px rgba(0,229,255,.85)) drop-shadow(0 0 15px rgba(255,61,214,.6))
+         drop-shadow(0 0 32px rgba(140,255,80,.45));
+  animation:neonIn .7s cubic-bezier(.2,.8,.3,1) both}
+@keyframes neonIn{
+  0%{fill-opacity:.95;stroke-width:4;stroke-opacity:1}
+  100%{fill-opacity:.55;stroke-width:1.6;stroke-opacity:.8}}
+#neonGrad stop{animation:teinte 2.6s linear infinite}
+#neonGrad .s2{animation-delay:-.65s}
+#neonGrad .s3{animation-delay:-1.3s}
+#neonGrad .s4{animation-delay:-1.95s}
+@keyframes teinte{
+  0%{stop-color:#00e5ff} 25%{stop-color:#ff3dd6}
+  50%{stop-color:#ffd83d} 75%{stop-color:#7cff5a} 100%{stop-color:#00e5ff}}
+
+.rond-zero{position:absolute;right:0;bottom:4%;
+  width:clamp(54px,16vw,78px);height:clamp(54px,16vw,78px);border-radius:50%;
+  border:2px solid rgba(255,255,255,.4);background:rgba(30,40,55,.85);color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
+  font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.rond-zero b{font-size:clamp(17px,5vw,24px);font-weight:800}
+.rond-zero small{font-size:clamp(8px,2.4vw,10.5px);letter-spacing:1px;opacity:.85}
+
+.rangee-saisie{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.rond-mult{width:clamp(56px,17vw,80px);height:clamp(56px,17vw,80px);flex:0 0 auto;border-radius:50%;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:inherit;color:#fff;border:2.5px solid;box-shadow:0 5px 14px rgba(0,0,0,.45);
+  transition:transform .1s}
+.rond-mult b{font-size:clamp(17px,5vw,24px);font-weight:800}
+.rond-mult small{font-size:clamp(8px,2.4vw,10.5px);letter-spacing:.5px;opacity:.9}
+#btn-double{background:rgba(23,120,68,.75);border-color:var(--vert-clair)}
+#btn-triple{background:rgba(170,40,45,.75);border-color:var(--rouge-vif)}
+.rond-mult.arme{transform:scale(1.07);box-shadow:0 0 0 4px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.5)}
+
+.volee{flex:1;display:flex;gap:5px;padding:4px;border:1.5px solid rgba(240,199,94,.4);
+  border-radius:15px;background:rgba(20,12,6,.45)}
+.case-flechette{flex:1;min-height:clamp(36px,9.5vw,46px);border:1.5px solid rgba(160,180,210,.45);
+  border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  line-height:1.08;font-size:clamp(16px,4.8vw,20px);font-weight:700;color:var(--texte);background:rgba(0,0,0,.2)}
+.case-flechette .pv{font-size:clamp(9px,2.7vw,11px);color:var(--texte-doux);font-weight:500;margin-top:1px}
+.case-flechette.vide{color:rgba(255,255,255,.35)}
+
+.clavier{padding:8px 7px;border:1.5px solid rgba(240,199,94,.4);border-radius:18px;
+  background:rgba(20,12,6,.45);flex:0 0 auto}
+.grille-touches{display:grid;gap:5px}
+#clavier-x01 .grille-touches{grid-template-columns:repeat(7,1fr)}
+#clavier-cricket .grille-touches{grid-template-columns:repeat(7,1fr)}
+.touche{border:2px solid rgba(255,255,255,.28);border-radius:11px;background:rgba(0,0,0,.32);
+  color:#fff;font-family:inherit;font-size:clamp(14px,4.2vw,18px);font-weight:700;
+  padding:clamp(8px,2.6vw,13px) 0;cursor:pointer;transition:transform .07s,background .1s}
+.touche:active{transform:scale(.93)}
+.touche.masquee{visibility:hidden;pointer-events:none}
+.clavier.mode-double .touche{border-color:var(--vert-clair);box-shadow:0 0 9px rgba(74,222,128,.35)}
+.clavier.mode-triple .touche{border-color:var(--rouge-vif);box-shadow:0 0 9px rgba(239,83,80,.35)}
+
+#clavier-shanghai{flex:0 0 auto}
+.trio-shanghai{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:7px}
+.gros-bouton{border:2.5px solid;border-radius:15px;padding:clamp(10px,3.4vw,17px) 6px;cursor:pointer;
+  font-family:inherit;color:#fff;text-align:center;transition:transform .08s}
+.gros-bouton:active{transform:scale(.95)}
+.gros-bouton b{display:block;font-size:clamp(22px,7vw,30px);font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.gros-bouton small{display:block;font-size:clamp(10px,3vw,11.5px);margin-top:2px;opacity:.85}
+.gb-simple{background:linear-gradient(160deg,#3d6fd6,#2350a8);border-color:#7aa5f5}
+.gb-double{background:linear-gradient(160deg,#26a35f,#177041);border-color:var(--vert-clair)}
+.gb-triple{background:linear-gradient(160deg,#c93f42,#8e2225);border-color:var(--rouge-vif)}
+.gb-miss{background:rgba(40,50,64,.8);border-color:rgba(255,255,255,.3);padding:clamp(8px,2.6vw,14px) 6px}
+.gb-miss b{font-size:clamp(18px,5.5vw,25px)}
+
+.liste-scores{padding:7px;border:1.5px solid rgba(240,199,94,.35);border-radius:18px;
+  background:rgba(20,12,6,.4);flex:0 1 auto;min-height:0;overflow-y:auto;
+  -webkit-overflow-scrolling:touch}
+.carte-joueur{border:1.5px solid rgba(240,199,94,.28);border-radius:14px;padding:7px 12px;
+  margin-bottom:6px;background:rgba(0,0,0,.28);transition:box-shadow .2s,border-color .2s}
+.carte-joueur:last-child{margin-bottom:0}
+.carte-joueur.actif{border-color:var(--bleu);box-shadow:0 0 16px rgba(59,130,246,.55)}
+.carte-joueur.actif.joue{border-color:var(--turquoise);box-shadow:0 0 18px rgba(45,212,191,.6)}
+.haut-carte{display:flex;align-items:center;gap:10px}
+.avatar-mini{width:clamp(26px,8vw,34px);height:clamp(26px,8vw,34px);border-radius:50%;flex:0 0 auto;
+  border:1.5px solid rgba(240,199,94,.4);background:rgba(0,0,0,.4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(11px,3.4vw,14px);font-weight:800;color:var(--or)}
+.haut-carte .nm{flex:1;font-size:clamp(14px,4.2vw,17px);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.haut-carte .sc{font-size:clamp(19px,5.6vw,25px);font-weight:800;color:var(--or-clair)}
+.haut-carte .sc.pts{font-size:clamp(18px,5.4vw,24px);color:var(--or-clair)}
+.haut-carte .manches{font-size:11.5px;color:var(--texte-doux);margin-right:4px}
+.champs{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:5px;text-align:center}
+.champs .num{font-size:clamp(13px,4vw,17px);font-weight:800;color:var(--or);letter-spacing:.3px;line-height:1.1}
+.triangle{display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.7vw,3px);margin-top:clamp(3px,1vw,5px)}
+.triangle .rg{display:flex;gap:clamp(3px,1vw,5px)}
+.pt{width:clamp(6px,2.1vw,9px);height:clamp(6px,2.1vw,9px);border-radius:50%;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);
+  transition:background .2s,box-shadow .2s,border-color .2s}
+.pt.on{background:var(--or-clair);border-color:var(--or);box-shadow:0 0 7px rgba(255,214,120,.9)}
+.champs .col.ferme .num{color:var(--vert-clair);text-shadow:0 0 9px rgba(74,222,128,.6)}
+.champs .col.ferme .pt.on{background:var(--vert-clair);border-color:var(--vert);box-shadow:0 0 8px rgba(74,222,128,.95)}
+.champs .col.mort .num{color:rgba(255,255,255,.22);text-decoration:line-through}
+.champs .col.mort .pt.on{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.18);box-shadow:none}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
+.overlay.actif{display:flex;animation:fade .16s ease}
+.boite{width:100%;max-width:430px;max-height:92vh;overflow-y:auto;border-radius:24px;padding:22px;
+  animation:monte .24s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes monte{from{opacity:0;transform:translateY(22px) scale(.95)}to{opacity:1;transform:none}}
+.boite-bleue{background:linear-gradient(170deg,#1e3054,#152238);border:1px solid rgba(120,160,220,.3);
+  box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.boite-sombre{background:linear-gradient(170deg,#2b1c10,#1b110a);border:1px solid var(--bord);
+  box-shadow:0 20px 50px rgba(0,0,0,.6)}
+
+.tete-resume{text-align:center;margin-bottom:18px}
+.pastille-ronde{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;
+  background:linear-gradient(160deg,#f0a020,#c97a10);display:flex;align-items:center;
+  justify-content:center;font-size:29px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.tete-resume h2{margin:0;font-size:27px;font-weight:800}
+.tete-resume p{margin:4px 0 0;color:#8fa3c4;font-size:15px}
+.ligne-resume{display:flex;align-items:center;gap:14px;padding:14px 15px;margin-bottom:10px;
+  border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.05)}
+.carre{width:44px;height:44px;border-radius:12px;flex:0 0 auto;display:flex;
+  align-items:center;justify-content:center;font-size:20px;color:#fff}
+.c-vert{background:#128a5a}.c-bleu{background:#2563eb}.c-or{background:#a06818}
+.ligne-resume .lbl{flex:1;font-size:16px;font-weight:700}
+.ligne-resume .lbl small{display:block;font-weight:400;color:#8fa3c4;font-size:12.5px;margin-top:1px}
+.ligne-resume .val{font-size:29px;font-weight:800}
+.v-vert{color:var(--turquoise)}.v-bleu{color:#60a5fa}.v-or{color:var(--or)}
+.v-or.petit{font-size:22px}
+
+.boite-victoire{background:linear-gradient(165deg,#e79a1c,#b85f0e);
+  border:2.5px solid var(--or);box-shadow:0 0 60px rgba(240,180,60,.35),0 20px 50px rgba(0,0,0,.6)}
+.trophee{font-size:74px;text-align:center;line-height:1;margin-bottom:6px;
+  filter:drop-shadow(0 6px 16px rgba(0,0,0,.4))}
+.boite-victoire h2{margin:0;text-align:center;font-size:38px;font-weight:800;color:#fff9e8;
+  text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.boite-victoire .gagnant{text-align:center;font-size:27px;font-weight:800;color:#fff2cf;margin-top:2px}
+.encart{background:rgba(0,0,0,.2);border-radius:16px;padding:13px;text-align:center;margin:18px 0}
+.encart small{display:block;color:rgba(255,245,220,.75);font-size:14px}
+.encart b{display:block;font-size:31px;font-weight:800;color:#fff;margin-top:2px}
+.depliant{width:100%;border:none;border-radius:15px;padding:15px;cursor:pointer;margin-bottom:11px;
+  background:rgba(0,0,0,.22);color:#ffeec4;font-family:inherit;font-size:16px;font-weight:700}
+.tableau{display:none;background:rgba(0,0,0,.28);border-radius:15px;padding:5px 13px;margin-bottom:11px}
+.tableau.ouvert{display:block}
+.tableau .l{display:flex;justify-content:space-between;gap:10px;padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.12);font-size:14.5px}
+.tableau .l:last-child{border-bottom:none}
+.tableau .l b{font-weight:700}
+.tableau .l span{color:rgba(255,245,220,.8);text-align:right}
+
+.boite-regles h2{margin:0 0 4px;font-size:25px;color:var(--or);font-weight:800}
+.boite-regles .corps{font-size:15px;line-height:1.6;color:var(--texte)}
+.boite-regles .corps p{margin:12px 0 0}
+.boite-regles .corps b{color:var(--or-clair)}
+.boite-regles .corps ul{margin:10px 0 0;padding-left:20px}
+.boite-regles .corps li{margin-bottom:6px}
+
+#overlay-shanghai{background:rgba(0,0,0,.8)}
+.eclat{text-align:center;animation:eclat .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes eclat{0%{transform:scale(.3) rotate(-12deg);opacity:0}60%{transform:scale(1.14) rotate(3deg)}100%{transform:scale(1);opacity:1}}
+.eclat .mot{font-size:56px;font-weight:800;letter-spacing:3px;
+  background:linear-gradient(100deg,#ffe9a8,#f0a020,#ffe9a8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(240,180,60,.75))}
+.eclat .detail{font-size:20px;color:var(--or-clair);margin-top:8px;font-weight:700}
+.eclat .qui{font-size:31px;color:#fff;font-weight:800;margin-top:14px}
+
+.champ-texte{width:100%;padding:15px;border-radius:15px;font-family:inherit;font-size:17px;
+  border:1.5px solid rgba(240,199,94,.4);background:rgba(0,0,0,.4);color:var(--texte);
+  margin-bottom:13px;-webkit-user-select:text;user-select:text}
+.champ-texte:focus{outline:none;border-color:var(--or)}
+.choix-manches{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:15px}
+.choix-manches button{border:2px solid rgba(240,199,94,.35);border-radius:15px;padding:16px 0;
+  background:rgba(0,0,0,.3);color:var(--texte);font-family:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.choix-manches button.choisi{border-color:var(--or);background:rgba(240,199,94,.2);color:var(--or-clair)}
+.titre-boite{margin:0 0 16px;font-size:23px;font-weight:800;text-align:center;color:var(--or)}
+
+.menu-liste button{display:block;width:100%;text-align:left;padding:15px;margin-bottom:9px;
+  border:1px solid rgba(240,199,94,.25);border-radius:15px;background:rgba(0,0,0,.3);
+  color:var(--texte);font-family:inherit;font-size:16px;cursor:pointer}
+.bandeau-tournoi{text-align:center;font-size:12.5px;color:var(--or);font-weight:600;flex:0 0 auto}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<div id="bois"></div>
+
+<!-- ===================== ACCUEIL ===================== -->
+<section id="screen-home" class="ecran actif">
+  <div class="cadre entete">
+    <h1>Choisir un jeu</h1>
+    <p>Appui long sur un jeu pour lire ses règles</p>
+  </div>
+  <div class="rangee-x01" id="rangee-x01"></div>
+  <div class="grille-jeux" id="grille-jeux"></div>
+</section>
+
+<!-- ===================== JOUEURS ===================== -->
+<section id="screen-players" class="ecran">
+  <button class="btn btn-vert" id="btn-ajouter">+&nbsp;&nbsp;Ajouter un joueur</button>
+  <h2 class="titre-section">Sélectionner les joueurs</h2>
+  <div id="liste-joueurs"></div>
+  <button class="btn btn-vert" id="btn-valider-joueurs" disabled>Sélectionner les joueurs</button>
+  <p class="ou">ou</p>
+  <button class="btn btn-gris" id="btn-tournoi" disabled>Tournoi</button>
+  <button class="btn btn-gris" id="btn-retour-accueil">Retour</button>
+</section>
+
+<!-- ===================== ORDRE ===================== -->
+<section id="screen-order" class="ecran">
+  <div class="cadre entete">
+    <h1>Ordre des joueurs</h1>
+    <p>Glisse une ligne, ou utilise les flèches</p>
+  </div>
+  <button class="btn btn-violet" id="btn-aleatoire">🎲&nbsp;&nbsp;Mélanger l'ordre</button>
+  <div id="liste-ordre"></div>
+  <div id="options-jeu"></div>
+  <button class="btn btn-vert" id="btn-commencer">Commencer la partie</button>
+  <button class="btn btn-gris" id="btn-retour-joueurs">Retour</button>
+</section>
+
+<!-- ===================== JEU ===================== -->
+<section id="screen-game" class="ecran">
+  <div class="bandeau-tournoi" id="bandeau-tournoi" style="display:none"></div>
+  <div class="barre-haut">
+    <div class="pile-annule">
+      <button class="ico" id="btn-annuler" title="Annuler">↺</button>
+      <button class="ico" id="btn-refaire" title="Rétablir">↻</button>
+    </div>
+    <div class="bandeau" id="bandeau-jeu">
+      <div class="gros" id="bandeau-gros">0</div>
+      <div class="sous" id="bandeau-sous"></div>
+    </div>
+    <button class="ico" id="btn-menu" title="Menu">☰</button>
+  </div>
+
+  <div class="zone-cible">
+    <div id="cible-hote"></div>
+    <button class="rond-zero" id="btn-zero"><b>0</b><small>RATÉ</small></button>
+  </div>
+
+  <div class="rangee-saisie" id="rangee-saisie">
+    <button class="rond-mult" id="btn-double"><b>2x</b><small>DOUBLE</small></button>
+    <div class="volee" id="volee"></div>
+    <button class="rond-mult" id="btn-triple"><b>3x</b><small>TRIPLE</small></button>
+  </div>
+
+  <div class="volee" id="volee-shanghai" style="display:none;margin-bottom:10px"></div>
+
+  <div class="clavier" id="clavier-x01"><div class="grille-touches"></div></div>
+  <div class="clavier" id="clavier-cricket" style="display:none"><div class="grille-touches"></div></div>
+  <div id="clavier-shanghai" style="display:none">
+    <div class="trio-shanghai">
+      <button class="gros-bouton gb-simple" data-m="1"><b id="sh-s">1</b><small>simple</small></button>
+      <button class="gros-bouton gb-double" data-m="2"><b id="sh-d">D1</b><small>double</small></button>
+      <button class="gros-bouton gb-triple" data-m="3"><b id="sh-t">T1</b><small>triple</small></button>
+    </div>
+    <button class="gros-bouton gb-miss" id="sh-miss" style="width:100%"><b>0</b><small>raté</small></button>
+  </div>
+
+  <div class="liste-scores" id="liste-scores"></div>
+</section>
+
+<!-- ===================== OVERLAYS ===================== -->
+<div class="overlay" id="overlay-turn">
+  <div class="boite boite-bleue">
+    <div class="tete-resume">
+      <div class="pastille-ronde">🎯</div>
+      <h2 id="turn-nom">—</h2>
+      <p>Résumé du tour</p>
+    </div>
+    <div class="ligne-resume">
+      <div class="carre c-vert">✓</div>
+      <div class="lbl">Marqués<small>points</small></div>
+      <div class="val v-vert" id="turn-marques">+0</div>
+    </div>
+    <div class="ligne-resume">
+      <div class="carre c-bleu">◷</div>
+      <div class="lbl" id="turn-lbl-restant">Restant<small>état du jeu</small></div>
+      <div class="val v-bleu" id="turn-restant">0</div>
+    </div>
+    <div class="ligne-resume">
+      <div class="carre c-or">👤</div>
+      <div class="lbl">Suivant<small>joueur</small></div>
+      <div class="val v-or petit" id="turn-suivant">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-victory">
+  <div class="boite boite-victoire">
+    <div class="trophee">🏆</div>
+    <h2 id="vic-titre">Victoire !</h2>
+    <div class="gagnant" id="vic-nom">—</div>
+    <div class="encart"><small id="vic-lbl">Nombre de volées</small><b id="vic-val">0</b></div>
+    <button class="depliant" id="btn-depliant">Afficher tous les résultats ▼</button>
+    <div class="tableau" id="vic-tableau"></div>
+    <button class="btn btn-vert" id="btn-retour-match">Retour au match</button>
+    <button class="btn btn-orange" id="btn-nouvelle">Nouvelle partie</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-newgame">
+  <div class="boite boite-sombre">
+    <h3 class="titre-boite">Nouvelle partie</h3>
+    <button class="btn btn-vert" id="btn-memes">Mêmes joueurs</button>
+    <button class="btn btn-orange" id="btn-changer">Changer les joueurs</button>
+    <button class="btn btn-gris" id="btn-annule-ng">Annuler</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-rules">
+  <div class="boite boite-sombre boite-regles">
+    <h2 id="reg-titre">—</h2>
+    <div class="corps" id="reg-corps"></div>
+    <button class="btn btn-gris" id="btn-ferme-regles" style="margin-top:18px">Fermer</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-add">
+  <div class="boite boite-sombre">
+    <h3 class="titre-boite">Nouveau joueur</h3>
+    <input class="champ-texte" id="champ-nom" placeholder="Prénom" maxlength="18" autocomplete="off">
+    <button class="btn btn-vert" id="btn-confirme-ajout">Ajouter</button>
+    <button class="btn btn-gris" id="btn-annule-ajout">Annuler</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-rounds">
+  <div class="boite boite-sombre">
+    <h3 class="titre-boite">Combien de manches ?</h3>
+    <div class="choix-manches" id="choix-manches">
+      <button data-n="3">3</button><button data-n="5" class="choisi">5</button><button data-n="7">7</button>
+    </div>
+    <button class="btn btn-vert" id="btn-confirme-tournoi">Lancer le tournoi</button>
+    <button class="btn btn-gris" id="btn-annule-tournoi">Annuler</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-menu">
+  <div class="boite boite-sombre">
+    <h3 class="titre-boite">Menu</h3>
+    <div class="menu-liste">
+      <button id="menu-regles">Règles du jeu</button>
+      <button id="menu-quitter">Quitter la partie</button>
+    </div>
+    <button class="btn btn-gris" id="btn-ferme-menu">Fermer</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-shanghai">
+  <div class="eclat">
+    <div class="mot">SHANGHAI</div>
+    <div class="detail" id="sh-detail">simple + double + triple</div>
+    <div class="qui" id="sh-qui">—</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   DONNÉES DE BASE
+   ============================================================ */
+const CLE_JOUEURS = 'flechettes.joueurs.v1';
+const CLE_PARTIE  = 'flechettes.partie.v1';
+
+const TUILES = [
+  {id:'cricket',  nom:'Cricket',          fond:'linear-gradient(160deg,#2fa25e,#14603a)', dispo:true},
+  {id:'clock',    nom:'Around the Clock', fond:'linear-gradient(160deg,#4b8bf5,#1d4ed8)', dispo:false},
+  {id:'countup',  nom:'Count-Up',         fond:'linear-gradient(160deg,#ef8b2a,#c2410c)', dispo:false},
+  {id:'shanghai', nom:'Shanghai',         fond:'linear-gradient(160deg,#9d5cf6,#6d28d9)', dispo:true},
+  {id:'baseball', nom:'Baseball',         fond:'linear-gradient(160deg,#c98a2a,#8a5a12)', dispo:false},
+  {id:'gotcha',   nom:'Gotcha !',         fond:'linear-gradient(160deg,#f5c542,#c99a0e)', dispo:false},
+  {id:'halveit',  nom:'Halve It',         fond:'linear-gradient(160deg,#69778a,#3d4855)', dispo:false},
+  {id:'killer',   nom:'Killer',           fond:'linear-gradient(160deg,#33363d,#111318)', dispo:false},
+  {id:'knockout', nom:'Knockout',         fond:'linear-gradient(160deg,#4ec9ee,#1d92bb)', dispo:false},
+  {id:'bobs27',   nom:"Bob's 27",         fond:'linear-gradient(160deg,#a05cf0,#d14ba0)', dispo:false},
+  {id:'club26',   nom:'Club 26',          fond:'linear-gradient(160deg,#3aa8e0,#1d6fa8)', dispo:false},
+  {id:'random',   nom:'Mode aléatoire',   fond:'linear-gradient(160deg,#e0aa3c,#b07a14)', dispo:false, emoji:'🎲'}
+];
+
+const REGLES = {
+  x01:{titre:'301 · 501 · 701 · 1001', corps:`
+    <p>Chaque joueur part du score affiché et doit descendre <b>exactement à zéro</b>.</p>
+    <p>On lance trois fléchettes par tour. La valeur touchée est retirée du score : un double compte double, un triple compte triple, le centre vaut 50 et l'anneau vert autour vaut 25.</p>
+    <p><b>Dépassement</b> : si la volée fait passer sous zéro, le tour est annulé et le score revient à sa valeur du début de tour.</p>
+    <p><b>Sortie au double</b> : option à cocher avant la partie. Si elle est active, la dernière fléchette doit être un double (ou le centre) pour valider la victoire.</p>
+    <p>Premier joueur à zéro gagne.</p>`},
+  cricket:{titre:'Cricket', corps:`
+    <p>Sept cibles à fermer : <b>15, 16, 17, 18, 19, 20 et la bulle</b>.</p>
+    <p>Il faut <b>trois marques</b> par cible pour la fermer. Un simple vaut 1 marque, un double 2, un triple 3.</p>
+    <p>Une fois une cible fermée, tant qu'un adversaire ne l'a pas fermée à son tour, chaque marque supplémentaire <b>vous rapporte</b> la valeur du numéro. La bulle rapporte 25 par marque.</p>
+    <p>Dès que tout le monde a fermé un numéro, il est mort : plus personne ne marque dessus.</p>
+    <p>Victoire : avoir fermé les sept cibles <b>et</b> mener aux points, ou être à égalité en tête.</p>`},
+  shanghai:{titre:'Shanghai', corps:`
+    <p>Vingt manches, une par numéro : manche 1 sur le 1, manche 2 sur le 2, jusqu'au 20.</p>
+    <p>Trois fléchettes par manche. <b>Seul le numéro de la manche compte</b>, tout le reste vaut zéro. Le secteur à viser reste allumé sur la cible pendant votre tour.</p>
+    <p>Les points s'additionnent : simple = la valeur, double = deux fois, triple = trois fois.</p>
+    <p><b>Le Shanghai</b> : toucher dans la même volée le simple, le double et le triple du numéro, dans n'importe quel ordre, remporte la partie sur-le-champ, quel que soit le score.</p>
+    <p>Sinon, le meilleur total après vingt manches gagne.</p>`}
+};
+
+const ORDRE_CIBLE=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+
+/* --- table des fléchettes pour la suggestion de sortie --- */
+const FLECHES=[];
+for(let n=1;n<=20;n++) FLECHES.push({lib:'T'+n, val:3*n, dbl:false, rang:1});
+for(let n=1;n<=20;n++) FLECHES.push({lib:'D'+n, val:2*n, dbl:true,  rang:2});
+for(let n=1;n<=20;n++) FLECHES.push({lib:''+n,  val:n,   dbl:false, rang:0});
+FLECHES.push({lib:'25', val:25, dbl:false, rang:0});
+FLECHES.push({lib:'Bull', val:50, dbl:true, rang:0});
+FLECHES.sort((a,b)=> b.val-a.val || a.rang-b.rang);
+const FINALES = FLECHES.filter(d=>d.dbl);
+
+/* Sortie : le moins de fléchettes possible, en finissant sur le double
+   le plus haut, puis en gardant la plus grosse fléchette d'ouverture. */
+const _dbl = FLECHES.filter(d=>d.dbl && d.lib!=='Bull');
+const D_PAIRS   = _dbl.filter(d=>d.val%4===0).sort((a,b)=>b.val-a.val); // D20, D18, D16...
+const D_IMPAIRS = _dbl.filter(d=>d.val%4!==0).sort((a,b)=>b.val-a.val); // D19, D17... en dernier recours
+const D_BULL    = FLECHES.filter(d=>d.lib==='Bull');
+
+function cheminExact(reste,k){
+  if(k===0) return reste===0?[]:null;
+  if(reste<=0) return null;
+  for(const d of FLECHES){
+    if(d.val>reste) continue;
+    const r=cheminExact(reste-d.val,k-1);
+    if(r) return [d,...r];
+  }
+  return null;
+}
+function sortieEn(reste,k,finales){
+  for(const f of finales){
+    if(f.val>reste) continue;
+    const r=cheminExact(reste-f.val,k-1);
+    if(r) return [...r,f];
+  }
+  return null;
+}
+function suggestion(reste,restantes,dOut){
+  if(reste<=0 || reste>170) return null;
+  if(!dOut){
+    for(let k=1;k<=restantes;k++){
+      const r=sortieEn(reste,k,FLECHES);
+      if(r) return r.slice().sort((a,b)=>b.val-a.val);
+    }
+    return null;
+  }
+  // Priorité : double pair le plus haut. Puis le centre. Les doubles impairs en dernier.
+  const passes=[D_PAIRS, D_BULL, D_IMPAIRS];
+  for(const finales of passes){
+    for(let k=1;k<=restantes;k++){
+      const r=sortieEn(reste,k,finales);
+      if(!r) continue;
+      const tete=r.slice(0,-1).sort((a,b)=>b.val-a.val);
+      return [...tete, r[r.length-1]];
+    }
+  }
+  return null;
+}
+
+/* ============================================================
+   ÉTAT GLOBAL
+   ============================================================ */
+let joueurs   = [];      // {id, nom}
+let selection = [];      // ids cochés
+let ordre     = [];      // ids ordonnés
+let choix     = null;    // {type:'x01'|'cricket'|'shanghai', cible:301}
+let tournoiEnAttente = 0;
+let ETAT = null;         // partie en cours
+let longActif = false;
+let timerTour = null;
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* ============================================================
+   CIBLE SVG
+   ============================================================ */
+function pol(r,deg){const a=(deg-90)*Math.PI/180;return [200+r*Math.cos(a),200+r*Math.sin(a)];}
+function secteur(r1,r2,a1,a2){
+  const [x1,y1]=pol(r2,a1),[x2,y2]=pol(r2,a2),[x3,y3]=pol(r1,a2),[x4,y4]=pol(r1,a1);
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r2} ${r2} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L${x3.toFixed(1)} ${y3.toFixed(1)} A${r1} ${r1} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
+}
+function construireCible(){
+  const NOIR='#171310', CREME='#e3d0a0', ROUGE='#b62025', VERT='#1a6b3c', FIL='#b59a63';
+  let s = `<svg id="cible" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+  s += `<defs><linearGradient id="neonGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop class="s1" offset="0%" stop-color="#00e5ff"/><stop class="s2" offset="34%" stop-color="#ff3dd6"/>
+      <stop class="s3" offset="67%" stop-color="#ffd83d"/><stop class="s4" offset="100%" stop-color="#7cff5a"/>
+    </linearGradient></defs>`;
+  s += `<circle cx="200" cy="200" r="198" fill="#0d0a07"/>`;
+  s += `<circle cx="200" cy="200" r="190" fill="#100d0a" stroke="#8a7440" stroke-width="1"/>`;
+  for(let i=0;i<20;i++){
+    const n=ORDRE_CIBLE[i], a1=i*18-9, a2=i*18+9, pair=(i%2===0);
+    const cSimple = pair?NOIR:CREME, cAnneau = pair?ROUGE:VERT;
+    s += `<path class="seg" data-n="${n}" data-p="S" d="${secteur(22,88,a1,a2)}" fill="${cSimple}"/>`;
+    s += `<path class="seg" data-n="${n}" data-p="T" d="${secteur(88,100,a1,a2)}" fill="${cAnneau}"/>`;
+    s += `<path class="seg" data-n="${n}" data-p="S" d="${secteur(100,146,a1,a2)}" fill="${cSimple}"/>`;
+    s += `<path class="seg" data-n="${n}" data-p="D" d="${secteur(146,158,a1,a2)}" fill="${cAnneau}"/>`;
+  }
+  for(let i=0;i<20;i++){
+    const a=i*18, [x,y]=pol(174,a);
+    s += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="#e9d7ab" font-size="21" font-weight="700"
+           text-anchor="middle" dominant-baseline="central"
+           transform="rotate(${a} ${x.toFixed(1)} ${y.toFixed(1)})">${ORDRE_CIBLE[i]}</text>`;
+  }
+  s += `<circle class="seg" data-n="25" data-p="S" cx="200" cy="200" r="22" fill="${VERT}"/>`;
+  s += `<circle class="seg" data-n="25" data-p="D" cx="200" cy="200" r="10" fill="${ROUGE}"/>`;
+  for(let i=0;i<20;i++){ const a=i*18+9,[x1,y1]=pol(22,a),[x2,y2]=pol(158,a);
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${FIL}" stroke-width="1" opacity=".55"/>`; }
+  [88,100,146,158].forEach(r=>{ s += `<circle cx="200" cy="200" r="${r}" fill="none" stroke="${FIL}" stroke-width="1" opacity=".55"/>`; });
+  s += `</svg>`;
+  $('#cible-hote').innerHTML = s;
+}
+function eteindre(cls){ $$('#cible .'+cls).forEach(e=>e.classList.remove(cls)); }
+function allumer(num,mult,cls,toutLeSecteur){
+  if(!num) return;
+  let sel;
+  if(toutLeSecteur) sel = `[data-n="${num}"]`;
+  else if(num===25) sel = mult>=2 ? '[data-n="25"][data-p="D"]' : '[data-n="25"][data-p="S"]';
+  else sel = `[data-n="${num}"][data-p="${mult===2?'D':mult===3?'T':'S'}"]`;
+  $$('#cible '+sel).forEach(e=>{
+    if(cls==='allume'){ e.style.animation='none'; void e.getBoundingClientRect(); e.style.animation=''; }
+    e.classList.add(cls);
+  });
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function montrer(id){ $$('.ecran').forEach(e=>e.classList.remove('actif')); $('#'+id).classList.add('actif');
+  document.body.classList.toggle('en-jeu', id==='screen-game'); window.scrollTo(0,0); }
+function ouvrir(id){ $('#'+id).classList.add('actif'); }
+function fermer(id){ $('#'+id).classList.remove('actif'); }
+
+/* ============================================================
+   STOCKAGE
+   ============================================================ */
+function chargerJoueurs(){ try{ joueurs = JSON.parse(localStorage.getItem(CLE_JOUEURS)||'[]'); }catch(e){ joueurs=[]; } }
+function sauverJoueurs(){ try{ localStorage.setItem(CLE_JOUEURS, JSON.stringify(joueurs)); }catch(e){} }
+function sauverPartie(){
+  try{
+    if(!ETAT) localStorage.removeItem(CLE_PARTIE);
+    else{ const c=JSON.parse(JSON.stringify(ETAT)); c.hist=c.hist.slice(-25); c.redo=[]; localStorage.setItem(CLE_PARTIE, JSON.stringify(c)); }
+  }catch(e){}
+}
+
+/* ============================================================
+   ACCUEIL
+   ============================================================ */
+function appuiLong(el, cb){
+  let t=null;
+  const lancer=()=>{ t=setTimeout(()=>{ t=null; longActif=true; cb(); }, 520); };
+  const stop=()=>{ if(t){clearTimeout(t); t=null;} };
+  el.addEventListener('touchstart',lancer,{passive:true});
+  el.addEventListener('touchmove',stop,{passive:true});
+  el.addEventListener('touchend',stop);
+  el.addEventListener('touchcancel',stop);
+  el.addEventListener('mousedown',lancer);
+  el.addEventListener('mouseup',stop);
+  el.addEventListener('mouseleave',stop);
+}
+function afficherRegles(cle){
+  const r = REGLES[cle];
+  if(!r){ $('#reg-titre').textContent='Bientôt disponible'; $('#reg-corps').innerHTML='<p>Ce jeu n\'est pas encore développé. Il arrive dans une prochaine version.</p>'; }
+  else{ $('#reg-titre').textContent=r.titre; $('#reg-corps').innerHTML=r.corps; }
+  ouvrir('overlay-rules');
+}
+function construireAccueil(){
+  const r = $('#rangee-x01'); r.innerHTML='';
+  [301,501,701,1001].forEach(v=>{
+    const b=document.createElement('button');
+    b.className='tuile-x01'; b.innerHTML=`<small>X01</small><b>${v}</b>`;
+    appuiLong(b,()=>afficherRegles('x01'));
+    b.addEventListener('click',()=>{ if(longActif){longActif=false;return;} demarrerChoix({type:'x01',cible:v}); });
+    r.appendChild(b);
+  });
+  const g = $('#grille-jeux'); g.innerHTML='';
+  TUILES.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='tuile'+(t.dispo?'':' bientot'); b.style.background=t.fond;
+    b.innerHTML = (t.emoji?`<span style="font-size:26px">${t.emoji}</span>`:'') + `<span>${t.nom}</span><span class="puce">▶</span>`;
+    appuiLong(b,()=>afficherRegles(t.dispo?t.id:null));
+    b.addEventListener('click',()=>{
+      if(longActif){longActif=false;return;}
+      if(!t.dispo){ afficherRegles(null); return; }
+      demarrerChoix({type:t.id, cible:null});
+    });
+    g.appendChild(b);
+  });
+}
+function demarrerChoix(c){ choix=c; selection=[]; tournoiEnAttente=0; montrer('screen-players'); rendreJoueurs(); }
+
+/* ============================================================
+   ÉCRAN JOUEURS
+   ============================================================ */
+function initiale(n){ return (n||'?').trim().charAt(0).toUpperCase(); }
+function rendreJoueurs(){
+  const l = $('#liste-joueurs'); l.innerHTML='';
+  if(!joueurs.length){
+    l.innerHTML = '<div class="vide">Aucun joueur pour le moment.<br>Ajoute les participants avec le bouton vert.</div>';
+  }
+  joueurs.forEach(j=>{
+    const coche = selection.includes(j.id);
+    const d=document.createElement('div');
+    d.className='ligne-joueur'+(coche?' coche':'');
+    d.innerHTML=`<div class="case">${coche?'✓':''}</div>
+                 <div class="avatar">${initiale(j.nom)}</div>
+                 <div class="nom-joueur"></div>
+                 <button class="suppr" aria-label="Supprimer">✕</button>`;
+    d.querySelector('.nom-joueur').textContent = j.nom;
+    d.addEventListener('click',e=>{
+      if(e.target.classList.contains('suppr')){
+        joueurs = joueurs.filter(x=>x.id!==j.id);
+        selection = selection.filter(x=>x!==j.id);
+        sauverJoueurs(); rendreJoueurs(); return;
+      }
+      if(coche) selection=selection.filter(x=>x!==j.id); else selection.push(j.id);
+      rendreJoueurs();
+    });
+    l.appendChild(d);
+  });
+  const n=selection.length;
+  $('#btn-valider-joueurs').disabled = n<1;
+  $('#btn-valider-joueurs').textContent = n<1 ? 'Sélectionner les joueurs' : (n===1?'Jouer seul':`Jouer à ${n}`);
+  $('#btn-tournoi').disabled = n<2;
+}
+function ajouterJoueur(){
+  const nom = $('#champ-nom').value.trim();
+  if(!nom) return;
+  const j={id:'j'+Date.now()+Math.floor(Math.random()*999), nom};
+  joueurs.push(j); selection.push(j.id); sauverJoueurs();
+  $('#champ-nom').value=''; fermer('overlay-add'); rendreJoueurs();
+}
+
+/* ============================================================
+   ÉCRAN ORDRE
+   ============================================================ */
+let optDoubleOut = false;
+function rendreOrdre(){
+  const l=$('#liste-ordre'); l.innerHTML='';
+  ordre.forEach((id,i)=>{
+    const j=joueurs.find(x=>x.id===id); if(!j) return;
+    const d=document.createElement('div');
+    d.className='ligne-ordre'; d.dataset.id=id;
+    d.innerHTML=`<div class="rang">${i+1}</div>
+                 <div class="avatar">${initiale(j.nom)}</div>
+                 <div class="nom-joueur"></div>
+                 <div class="fleches"><button data-dir="-1">▲</button><button data-dir="1">▼</button></div>
+                 <div class="poignee">⠿</div>`;
+    d.querySelector('.nom-joueur').textContent=j.nom;
+    d.querySelectorAll('.fleches button').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const dir=parseInt(b.dataset.dir,10), k=i+dir;
+        if(k<0||k>=ordre.length) return;
+        [ordre[i],ordre[k]]=[ordre[k],ordre[i]]; rendreOrdre();
+      });
+    });
+    activerGlisser(d);
+    l.appendChild(d);
+  });
+  const o=$('#options-jeu'); o.innerHTML='';
+  if(choix.type==='x01'){
+    const d=document.createElement('div');
+    d.className='option-partie';
+    d.innerHTML=`<div class="case">${optDoubleOut?'✓':''}</div>
+      <div class="txt">Finir par un double<small>La dernière fléchette doit être un double ou le centre</small></div>`;
+    if(optDoubleOut) d.classList.add('coche');
+    d.addEventListener('click',()=>{ optDoubleOut=!optDoubleOut; rendreOrdre(); });
+    o.appendChild(d);
+  }
+}
+function majRangs(){
+  const l=$('#liste-ordre');
+  ordre = Array.from(l.children).map(c=>c.dataset.id);
+  Array.from(l.children).forEach((c,i)=>{ c.querySelector('.rang').textContent=i+1; });
+}
+function activerGlisser(el){
+  const poignee = el.querySelector('.poignee');
+  let actif=false;
+  poignee.addEventListener('pointerdown',e=>{
+    e.preventDefault(); actif=true; el.classList.add('attrape');
+    try{ poignee.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  poignee.addEventListener('pointermove',e=>{
+    if(!actif) return;
+    const sous = document.elementFromPoint(e.clientX,e.clientY);
+    const ligne = sous && sous.closest ? sous.closest('.ligne-ordre') : null;
+    if(!ligne || ligne===el) return;
+    const r = ligne.getBoundingClientRect();
+    const avant = e.clientY < r.top + r.height/2;
+    ligne.parentNode.insertBefore(el, avant ? ligne : ligne.nextSibling);
+    majRangs();
+  });
+  const fin=()=>{ if(!actif) return; actif=false; el.classList.remove('attrape'); majRangs(); };
+  poignee.addEventListener('pointerup',fin);
+  poignee.addEventListener('pointercancel',fin);
+  poignee.addEventListener('lostpointercapture',fin);
+}
+
+/* ============================================================
+   MOTEUR DE PARTIE
+   ============================================================ */
+const NUMS_CRICKET=[15,16,17,18,19,20,25];
+function nouvelleManche(reinit){
+  const liste = ordre.map(id=>{
+    const j=joueurs.find(x=>x.id===id);
+    const p={id:j.id, nom:j.nom, score:0, points:0, marks:{}, volees:0, total:0, meilleure:0};
+    if(choix.type==='x01') p.score=choix.cible;
+    if(choix.type==='cricket') NUMS_CRICKET.forEach(n=>p.marks[n]=0);
+    return p;
+  });
+  const t = ETAT && ETAT.tournoi && !reinit ? ETAT.tournoi : (tournoiEnAttente>0 ? {manches:tournoiEnAttente, num:1, victoires:{}} : null);
+  ETAT = {
+    type:choix.type, cible:choix.cible, doubleOut:optDoubleOut,
+    joueurs:liste, courant:0, flechettes:[], manche:1,
+    debut:null, bust:false, fini:false, vainqueur:null, parShanghai:false,
+    tournoi:t, hist:[], redo:[]
+  };
+  if(t && !reinit) { /* on garde les victoires */ }
+  demarrerTour();
+}
+function demarrerTour(){
+  const j=ETAT.joueurs[ETAT.courant];
+  ETAT.flechettes=[]; ETAT.bust=false;
+  ETAT.debut={score:j.score, points:j.points, fermes:fermes(j)};
+  rendreJeu();
+}
+function fermes(j){ if(ETAT.type!=='cricket') return 0; return NUMS_CRICKET.filter(n=>j.marks[n]>=3).length; }
+function tousOntFerme(n){ return ETAT.joueurs.every(p=>p.marks[n]>=3); }
+
+function snap(){
+  const c={}; for(const k in ETAT){ if(k!=='hist'&&k!=='redo') c[k]=ETAT[k]; }
+  ETAT.hist.push(JSON.stringify(c)); if(ETAT.hist.length>60) ETAT.hist.shift();
+  ETAT.redo=[];
+}
+function appliquer(str){
+  const c=JSON.parse(str); for(const k in c) ETAT[k]=c[k];
+}
+function annuler(){
+  if(!ETAT.hist.length) return;
+  const c={}; for(const k in ETAT){ if(k!=='hist'&&k!=='redo') c[k]=ETAT[k]; }
+  ETAT.redo.push(JSON.stringify(c));
+  appliquer(ETAT.hist.pop());
+  clearTimeout(timerTour); fermer('overlay-turn'); fermer('overlay-victory');
+  rendreJeu(); sauverPartie();
+}
+function refaire(){
+  if(!ETAT.redo.length) return;
+  const c={}; for(const k in ETAT){ if(k!=='hist'&&k!=='redo') c[k]=ETAT[k]; }
+  ETAT.hist.push(JSON.stringify(c));
+  appliquer(ETAT.redo.pop());
+  rendreJeu(); sauverPartie();
+}
+
+let multArme = 1;
+function armer(m){
+  multArme = (multArme===m) ? 1 : m;
+  majClavier();
+}
+function majClavier(){
+  $('#btn-double').classList.toggle('arme', multArme===2);
+  $('#btn-triple').classList.toggle('arme', multArme===3);
+  $$('.clavier').forEach(c=>{ c.classList.remove('mode-double','mode-triple');
+    if(multArme===2) c.classList.add('mode-double');
+    if(multArme===3) c.classList.add('mode-triple'); });
+  $$('.touche[data-n="25"]').forEach(t=>t.classList.toggle('masquee', multArme===3));
+}
+
+function lancer(num, mult){
+  if(!ETAT || ETAT.fini || ETAT.bust || ETAT.flechettes.length>=3) return;
+  if($('#overlay-turn').classList.contains('actif')) return;
+  if($('#overlay-victory').classList.contains('actif')) return;
+  snap();
+  const j = ETAT.joueurs[ETAT.courant];
+  const f = {num, mult, val:num*mult};
+  ETAT.flechettes.push(f);
+  eteindre('allume'); if(num) allumer(num,mult,'allume');
+
+  if(ETAT.type==='x01')      coupX01(j,f);
+  else if(ETAT.type==='cricket')  coupCricket(j,f);
+  else if(ETAT.type==='shanghai') coupShanghai(j,f);
+
+  multArme=1; majClavier(); rendreJeu(); sauverPartie();
+
+  if(ETAT.fini){ setTimeout(()=>finPartie(), ETAT.parShanghai?150:600); return; }
+  if(ETAT.bust || ETAT.flechettes.length===3) setTimeout(finTour, 420);
+}
+
+function coupX01(j,f){
+  const nv = j.score - f.val;
+  const invalide = nv<0 || (ETAT.doubleOut && (nv===1 || (nv===0 && f.mult!==2)));
+  if(invalide){ ETAT.bust=true; j.score=ETAT.debut.score; return; }
+  j.score = nv;
+  if(nv===0){ ETAT.fini=true; ETAT.vainqueur=j.id; j.volees++; }
+}
+function coupCricket(j,f){
+  if(!NUMS_CRICKET.includes(f.num)) return;
+  for(let k=0;k<f.mult;k++){
+    if(j.marks[f.num]<3) j.marks[f.num]++;
+    else if(!tousOntFerme(f.num)) j.points += f.num;
+  }
+  const tout = NUMS_CRICKET.every(n=>j.marks[n]>=3);
+  const maxAutres = Math.max(...ETAT.joueurs.filter(p=>p.id!==j.id).map(p=>p.points), 0);
+  if(tout && j.points>=maxAutres){ ETAT.fini=true; ETAT.vainqueur=j.id; }
+}
+function coupShanghai(j,f){
+  if(f.num !== ETAT.manche) return;
+  j.score += f.num*f.mult;
+  const mults = ETAT.flechettes.filter(x=>x.num===ETAT.manche).map(x=>x.mult);
+  if([1,2,3].every(m=>mults.includes(m))){ ETAT.fini=true; ETAT.vainqueur=j.id; ETAT.parShanghai=true; }
+}
+
+function finTour(){
+  const j = ETAT.joueurs[ETAT.courant];
+  j.volees++;
+  const gagne = ETAT.type==='x01' ? (ETAT.bust?0:ETAT.debut.score - j.score)
+              : ETAT.type==='cricket' ? (j.points - ETAT.debut.points)
+              : (j.score - ETAT.debut.score);
+  j.total += Math.max(gagne,0);
+  if(gagne>j.meilleure) j.meilleure=gagne;
+
+  const suivantIdx = (ETAT.courant+1) % ETAT.joueurs.length;
+  $('#turn-nom').textContent = j.nom;
+  $('#turn-marques').textContent = (ETAT.bust ? 'Bust' : '+'+gagne);
+  $('#turn-marques').style.color = ETAT.bust ? 'var(--rouge-vif)' : '';
+  if(ETAT.type==='x01'){ $('#turn-lbl-restant').innerHTML='Restant<small>état du jeu</small>'; $('#turn-restant').textContent=j.score; }
+  else if(ETAT.type==='cricket'){ $('#turn-lbl-restant').innerHTML='Champs fermés<small>état du jeu</small>'; $('#turn-restant').textContent=fermes(j)+'/7'; }
+  else { $('#turn-lbl-restant').innerHTML='Total<small>état du jeu</small>'; $('#turn-restant').textContent=j.score; }
+  $('#turn-suivant').textContent = ETAT.joueurs[suivantIdx].nom;
+  ouvrir('overlay-turn');
+  clearTimeout(timerTour);
+  timerTour = setTimeout(passerAuSuivant, 3500);
+}
+function passerAuSuivant(){
+  clearTimeout(timerTour);
+  if(!$('#overlay-turn').classList.contains('actif')) return;
+  fermer('overlay-turn');
+  ETAT.courant = (ETAT.courant+1) % ETAT.joueurs.length;
+  if(ETAT.type==='shanghai' && ETAT.courant===0){
+    ETAT.manche++;
+    if(ETAT.manche>20){ ETAT.fini=true; ETAT.vainqueur=meilleurScore(); finPartie(); return; }
+  }
+  eteindre('allume');
+  demarrerTour(); sauverPartie();
+}
+function meilleurScore(){
+  let m=ETAT.joueurs[0];
+  ETAT.joueurs.forEach(p=>{ if(p.score>m.score) m=p; });
+  return m.id;
+}
+
+/* ============================================================
+   RENDU DE L'ÉCRAN DE JEU
+   ============================================================ */
+function rendreJeu(){
+  const j = ETAT.joueurs[ETAT.courant];
+  const b = $('#bandeau-jeu');
+  b.classList.toggle('pastille', ETAT.type!=='x01');
+  if(ETAT.type==='x01'){
+    $('#bandeau-gros').textContent=j.score;
+    const sg = suggestion(j.score, 3-ETAT.flechettes.length, ETAT.doubleOut);
+    if(sg){ $('#bandeau-sous').textContent='Sortie : '+sg.map(d=>d.lib).join(' · '); $('#bandeau-sous').style.display=''; }
+    else { $('#bandeau-sous').textContent=''; $('#bandeau-sous').style.display='none'; }
+  }
+  else if(ETAT.type==='cricket'){ $('#bandeau-gros').textContent=j.points+' pt'; $('#bandeau-sous').textContent='Champs fermés : '+fermes(j)+'/7'; $('#bandeau-sous').style.display=''; }
+  else { $('#bandeau-gros').textContent=j.score; $('#bandeau-sous').textContent='Manche '+ETAT.manche+'/20'; $('#bandeau-sous').style.display=''; }
+
+  const tv = ETAT.tournoi;
+  $('#bandeau-tournoi').style.display = tv?'block':'none';
+  if(tv) $('#bandeau-tournoi').textContent = `Tournoi · manche ${tv.num}/${tv.manches}`;
+
+  const shg = ETAT.type==='shanghai';
+  $('#rangee-saisie').style.display = shg?'none':'flex';
+  $('#volee-shanghai').style.display = shg?'flex':'none';
+  $('#btn-zero').style.display = shg?'none':'flex';
+  $('#clavier-x01').style.display = ETAT.type==='x01'?'block':'none';
+  $('#clavier-cricket').style.display = ETAT.type==='cricket'?'block':'none';
+  $('#clavier-shanghai').style.display = shg?'block':'none';
+
+  const hote = shg ? $('#volee-shanghai') : $('#volee');
+  hote.innerHTML='';
+  for(let i=0;i<3;i++){
+    const f=ETAT.flechettes[i];
+    const d=document.createElement('div');
+    d.className='case-flechette'+(f?'':' vide');
+    if(!f) d.textContent='–';
+    else if(f.num===0) d.innerHTML='<span>0</span><span class="pv">raté</span>';
+    else{
+      const lib=(f.mult===2?'D':f.mult===3?'T':'')+f.num;
+      d.innerHTML = `<span>${lib}</span><span class="pv">${f.val} pt${f.val>1?'s':''}</span>`;
+    }
+    hote.appendChild(d);
+  }
+  if(shg){
+    $('#sh-s').textContent=ETAT.manche;
+    $('#sh-d').textContent='D'+ETAT.manche;
+    $('#sh-t').textContent='T'+ETAT.manche;
+    eteindre('cible-active'); allumer(ETAT.manche,1,'cible-active',true);
+  } else eteindre('cible-active');
+
+  $('#btn-annuler').disabled = !ETAT.hist.length;
+  $('#btn-refaire').disabled = !ETAT.redo.length;
+
+  const l=$('#liste-scores'); l.innerHTML='';
+  ETAT.joueurs.forEach((p,i)=>{
+    const d=document.createElement('div');
+    const actif = i===ETAT.courant;
+    d.className='carte-joueur'+(actif?' actif':'')+(actif&&ETAT.flechettes.length?' joue':'');
+    const vict = ETAT.tournoi ? `<span class="manches">${ETAT.tournoi.victoires[p.id]||0} ✦</span>` : '';
+    let sc;
+    if(ETAT.type==='cricket') sc=`<span class="sc pts">${p.points}</span>`;
+    else sc=`<span class="sc">${p.score}</span>`;
+    d.innerHTML=`<div class="haut-carte"><div class="avatar-mini">${initiale(p.nom)}</div>
+                   <span class="nm"></span>${vict}${sc}</div>`;
+    d.querySelector('.nm').textContent=p.nom;
+    if(ETAT.type==='cricket'){
+      const g=document.createElement('div'); g.className='champs';
+      NUMS_CRICKET.forEach(n=>{
+        const m=p.marks[n], mort=tousOntFerme(n);
+        const c=document.createElement('div');
+        c.className='col'+(m>=3?' ferme':'')+(mort?' mort':'');
+        const k=Math.min(m,3);
+        const pt=i=>`<span class="pt${i<k?' on':''}"></span>`;
+        c.innerHTML=`<div class="num">${n===25?'B':n}</div>
+          <div class="triangle"><div class="rg">${pt(0)}</div><div class="rg">${pt(1)}${pt(2)}</div></div>`;
+        g.appendChild(c);
+      });
+      d.appendChild(g);
+    }
+    l.appendChild(d);
+  });
+}
+
+/* ============================================================
+   FIN DE PARTIE
+   ============================================================ */
+function finPartie(){
+  clearTimeout(timerTour); fermer('overlay-turn');
+  const v = ETAT.joueurs.find(p=>p.id===ETAT.vainqueur) || ETAT.joueurs[0];
+  if(ETAT.tournoi){ ETAT.tournoi.victoires[v.id] = (ETAT.tournoi.victoires[v.id]||0)+1; }
+
+  if(ETAT.parShanghai){
+    $('#sh-detail').textContent = `simple + double + triple du ${ETAT.manche}`;
+    $('#sh-qui').textContent = v.nom;
+    ouvrir('overlay-shanghai');
+    setTimeout(()=>{ fermer('overlay-shanghai'); afficherVictoire(v); }, 2600);
+  } else afficherVictoire(v);
+  sauverPartie();
+}
+function afficherVictoire(v){
+  const t=ETAT.tournoi;
+  const tournoiFini = t ? t.num>=t.manches : true;
+  $('#vic-titre').textContent = ETAT.parShanghai ? 'Shanghai !' : 'Victoire !';
+  $('#vic-nom').textContent = v.nom;
+  if(t && !tournoiFini){ $('#vic-lbl').textContent='Manche du tournoi'; $('#vic-val').textContent=t.num+' / '+t.manches; }
+  else if(t){ const champ=championTournoi(); $('#vic-nom').textContent=v.nom; $('#vic-lbl').textContent='Vainqueur du tournoi'; $('#vic-val').textContent=champ; }
+  else { $('#vic-lbl').textContent='Nombre de volées'; $('#vic-val').textContent=v.volees; }
+
+  const tb=$('#vic-tableau'); tb.innerHTML='';
+  const tries=[...ETAT.joueurs].sort((a,b)=> ETAT.type==='cricket' ? b.points-a.points : (ETAT.type==='x01'? a.score-b.score : b.score-a.score));
+  tries.forEach(p=>{
+    let det;
+    const moy = p.volees? (p.total/p.volees).toFixed(1) : '0';
+    if(ETAT.type==='x01') det=`${p.score} restant · ${p.volees} volées · moy ${moy} · record ${p.meilleure}`;
+    else if(ETAT.type==='cricket') det=`${p.points} pts · ${fermes(p)}/7 champs · ${p.volees} volées`;
+    else det=`${p.score} pts · ${p.volees} volées · moy ${moy}`;
+    const l=document.createElement('div'); l.className='l';
+    l.innerHTML=`<b></b><span>${det}</span>`;
+    l.querySelector('b').textContent = p.nom + (t?` (${t.victoires[p.id]||0} ✦)`:'');
+    tb.appendChild(l);
+  });
+  tb.classList.remove('ouvert'); $('#btn-depliant').textContent='Afficher tous les résultats ▼';
+  $('#btn-nouvelle').textContent = (t && !tournoiFini) ? 'Manche suivante' : 'Nouvelle partie';
+  ouvrir('overlay-victory');
+}
+function championTournoi(){
+  const t=ETAT.tournoi; let best=null, n=-1;
+  ETAT.joueurs.forEach(p=>{ const v=t.victoires[p.id]||0; if(v>n){n=v;best=p;} });
+  return best? `${best.nom} · ${n}` : '—';
+}
+
+/* ============================================================
+   BRANCHEMENTS
+   ============================================================ */
+function construireClaviers(){
+  const a=$('#clavier-x01 .grille-touches');
+  const nums=[...Array(20)].map((_,i)=>i+1).concat([25]);
+  nums.forEach(n=>{ const b=document.createElement('button'); b.className='touche'; b.dataset.n=n; b.textContent=n;
+    b.addEventListener('click',()=>lancer(n,multArme)); a.appendChild(b); });
+  const c=$('#clavier-cricket .grille-touches');
+  NUMS_CRICKET.forEach(n=>{ const b=document.createElement('button'); b.className='touche'; b.dataset.n=n; b.textContent=n;
+    b.addEventListener('click',()=>lancer(n,multArme)); c.appendChild(b); });
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  chargerJoueurs(); construireCible(); construireAccueil(); construireClaviers();
+
+  $('#btn-ajouter').addEventListener('click',()=>{ ouvrir('overlay-add'); setTimeout(()=>$('#champ-nom').focus(),80); });
+  $('#btn-confirme-ajout').addEventListener('click',ajouterJoueur);
+  $('#btn-annule-ajout').addEventListener('click',()=>{ $('#champ-nom').value=''; fermer('overlay-add'); });
+  $('#champ-nom').addEventListener('keydown',e=>{ if(e.key==='Enter') ajouterJoueur(); });
+  $('#btn-retour-accueil').addEventListener('click',()=>montrer('screen-home'));
+
+  $('#btn-valider-joueurs').addEventListener('click',()=>{ tournoiEnAttente=0; allerOrdre(); });
+  $('#btn-tournoi').addEventListener('click',()=>ouvrir('overlay-rounds'));
+  $$('#choix-manches button').forEach(b=>b.addEventListener('click',()=>{
+    $$('#choix-manches button').forEach(x=>x.classList.remove('choisi')); b.classList.add('choisi'); }));
+  $('#btn-confirme-tournoi').addEventListener('click',()=>{
+    tournoiEnAttente = parseInt($('#choix-manches button.choisi').dataset.n,10);
+    fermer('overlay-rounds'); allerOrdre(); });
+  $('#btn-annule-tournoi').addEventListener('click',()=>fermer('overlay-rounds'));
+
+  $('#btn-aleatoire').addEventListener('click',()=>{
+    for(let i=ordre.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [ordre[i],ordre[k]]=[ordre[k],ordre[i]]; }
+    rendreOrdre(); });
+  $('#btn-retour-joueurs').addEventListener('click',()=>montrer('screen-players'));
+  $('#btn-commencer').addEventListener('click',()=>{ nouvelleManche(true); montrer('screen-game'); sauverPartie(); });
+
+  $('#btn-double').addEventListener('click',()=>armer(2));
+  $('#btn-triple').addEventListener('click',()=>armer(3));
+  $('#btn-zero').addEventListener('click',()=>lancer(0,1));
+  $('#sh-miss').addEventListener('click',()=>lancer(0,1));
+  $$('#clavier-shanghai .trio-shanghai .gros-bouton').forEach(b=>
+    b.addEventListener('click',()=>lancer(ETAT.manche, parseInt(b.dataset.m,10))));
+  $('#btn-annuler').addEventListener('click',annuler);
+  $('#btn-refaire').addEventListener('click',refaire);
+
+  $('#overlay-turn').addEventListener('click',passerAuSuivant);
+  $('#btn-depliant').addEventListener('click',()=>{
+    const t=$('#vic-tableau'); t.classList.toggle('ouvert');
+    $('#btn-depliant').textContent = t.classList.contains('ouvert')?'Masquer les résultats ▲':'Afficher tous les résultats ▼'; });
+  $('#btn-retour-match').addEventListener('click',()=>fermer('overlay-victory'));
+  $('#btn-nouvelle').addEventListener('click',()=>{
+    const t=ETAT.tournoi;
+    if(t && t.num<t.manches){
+      t.num++; fermer('overlay-victory');
+      const vict=t.victoires, num=t.num, mm=t.manches;
+      nouvelleManche(true); ETAT.tournoi={manches:mm,num:num,victoires:vict};
+      rendreJeu(); sauverPartie(); return;
+    }
+    fermer('overlay-victory'); ouvrir('overlay-newgame'); });
+  $('#btn-memes').addEventListener('click',()=>{ fermer('overlay-newgame'); tournoiEnAttente=0; nouvelleManche(true); sauverPartie(); });
+  $('#btn-changer').addEventListener('click',()=>{ fermer('overlay-newgame'); ETAT=null; sauverPartie(); montrer('screen-players'); rendreJoueurs(); });
+  $('#btn-annule-ng').addEventListener('click',()=>{ fermer('overlay-newgame'); ouvrir('overlay-victory'); });
+
+  $('#btn-menu').addEventListener('click',()=>ouvrir('overlay-menu'));
+  $('#btn-ferme-menu').addEventListener('click',()=>fermer('overlay-menu'));
+  $('#menu-regles').addEventListener('click',()=>{ fermer('overlay-menu'); afficherRegles(ETAT.type); });
+  $('#menu-quitter').addEventListener('click',()=>{ fermer('overlay-menu'); ETAT=null; sauverPartie(); montrer('screen-home'); });
+  $('#btn-ferme-regles').addEventListener('click',()=>fermer('overlay-rules'));
+  $('#overlay-rules').addEventListener('click',e=>{ if(e.target.id==='overlay-rules') fermer('overlay-rules'); });
+
+  reprendrePartie();
+});
+
+function allerOrdre(){
+  ordre = joueurs.filter(j=>selection.includes(j.id)).map(j=>j.id);
+  optDoubleOut=false; montrer('screen-order'); rendreOrdre();
+}
+function reprendrePartie(){
+  let s=null; try{ s=JSON.parse(localStorage.getItem(CLE_PARTIE)||'null'); }catch(e){}
+  if(!s || s.fini || !s.joueurs || !s.joueurs.length) return;
+  ETAT=s; ETAT.hist=ETAT.hist||[]; ETAT.redo=[];
+  choix={type:ETAT.type, cible:ETAT.cible}; optDoubleOut=ETAT.doubleOut;
+  ordre=ETAT.joueurs.map(p=>p.id);
+  montrer('screen-game'); multArme=1; majClavier(); rendreJeu();
+}
+</script>
+</body>
+</html>
