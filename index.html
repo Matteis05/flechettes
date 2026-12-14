@@ -1269,7 +1269,11 @@ function libelle(d){
 }
 
 /* ---------- pilotage du micro ---------- */
-let rec=null, maintenu=false, txtFinal='', txtInterim='', traite=false, relances=0;
+/* Une seule instance de reconnaissance, réutilisée à chaque prise de parole.
+   Chaque appui porte un numéro de session : les rappels d'un appui précédent
+   sont ignorés, pour qu'une dictée n'annule jamais la suivante. */
+let rec=null, doigt=false, txtFinal='', txtInterim='';
+let traite=true, relances=0, session=0, secours=null, timerRepos=null;
 
 function etatVoix(cls,texte){
   const b=$('#btn-voix'); if(!b) return;
@@ -1278,56 +1282,62 @@ function etatVoix(cls,texte){
   $('#txt-voix').textContent = texte;
 }
 function reposVoix(delai){
-  clearTimeout(reposVoix._t);
-  reposVoix._t = setTimeout(()=>etatVoix('','Maintenir pour dicter'), delai||1800);
+  clearTimeout(timerRepos);
+  timerRepos = setTimeout(()=>{ if(!doigt) etatVoix('','Maintenir pour dicter'); }, delai||1800);
 }
-
+function obtenirRec(){
+  if(rec) return rec;
+  rec = new SR();
+  rec.lang='fr-FR'; rec.continuous=false; rec.interimResults=true; rec.maxAlternatives=1;
+  rec.onresult = e=>{
+    txtInterim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal) txtFinal += ' '+r[0].transcript;
+      else txtInterim += ' '+r[0].transcript;
+    }
+    if(doigt){
+      const vu=(txtFinal+' '+txtInterim).trim();
+      etatVoix('ecoute', vu ? vu.slice(-34) : 'Parlez…');
+    }
+  };
+  rec.onerror = e=>{
+    if(e.error==='not-allowed' || e.error==='service-not-allowed'){
+      doigt=false; traite=true; clearTimeout(secours);
+      etatVoix('ko','Micro refusé'); reposVoix(2800);
+    }
+    /* no-speech, aborted, network : onend prend le relais */
+  };
+  rec.onend = ()=>{
+    if(doigt && relances<10){ relances++; setTimeout(demarrerRec,60); return; }
+    traiterDictee();
+  };
+  return rec;
+}
+function demarrerRec(){
+  if(!doigt) return;
+  try{ obtenirRec().start(); }catch(err){ /* déjà démarrée */ }
+}
 function demarrerEcoute(){
-  if(!SR || maintenu || !ETAT || ETAT.fini) return;
-  maintenu=true; txtFinal=''; txtInterim=''; traite=false; relances=0;
+  if(!SR || doigt || !ETAT || ETAT.fini) return;
+  clearTimeout(secours); clearTimeout(timerRepos);
+  session++; doigt=true; traite=false; relances=0;
+  txtFinal=''; txtInterim='';
   etatVoix('ecoute','Parlez…');
-  lancerRec();
-}
-function lancerRec(){
-  try{
-    rec = new SR();
-    rec.lang='fr-FR'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
-    rec.onresult = e=>{
-      txtInterim='';
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        const r=e.results[i];
-        if(r.isFinal) txtFinal += ' '+r[0].transcript;
-        else txtInterim += ' '+r[0].transcript;
-      }
-      if(maintenu){
-        const vu=(txtFinal+' '+txtInterim).trim();
-        etatVoix('ecoute', vu ? vu.slice(-34) : 'Parlez…');
-      }
-    };
-    rec.onerror = e=>{
-      if(e.error==='not-allowed' || e.error==='service-not-allowed'){
-        maintenu=false; traite=true;
-        etatVoix('ko','Micro refusé'); reposVoix(2600);
-      } else if(e.error==='no-speech'){ /* onend relancera */ }
-    };
-    rec.onend = ()=>{
-      if(maintenu && relances<4){ relances++; setTimeout(()=>{ if(maintenu) lancerRec(); },60); return; }
-      traiterDictee();
-    };
-    rec.start();
-  }catch(err){
-    maintenu=false; etatVoix('ko','Micro indisponible'); reposVoix(2400);
-  }
+  demarrerRec();
 }
 function arreterEcoute(){
-  if(!maintenu) return;
-  maintenu=false;
-  etatVoix('','Analyse…');
+  if(!doigt) return;
+  doigt=false;
+  etatVoix('ecoute','Analyse…');
   try{ rec && rec.stop(); }catch(e){}
-  setTimeout(()=>{ if(!traite) traiterDictee(); }, 900);
+  clearTimeout(secours);
+  const s=session;
+  secours = setTimeout(()=>{ if(s===session) traiterDictee(); }, 1100);
 }
 function traiterDictee(){
-  if(traite) return; traite=true;
+  if(traite) return;
+  traite=true; clearTimeout(secours);
   const phrase = (txtFinal+' '+txtInterim).trim();
   if(!phrase){ etatVoix('ko','Rien entendu'); reposVoix(); return; }
   const darts = analyserPhrase(phrase);
