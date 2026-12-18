@@ -247,6 +247,39 @@ body.en-jeu{overflow:hidden;position:fixed;inset:0;width:100%}
   50%{box-shadow:0 0 0 8px rgba(255,80,80,0)}}
 .voix.ok{border-color:var(--vert-clair);background:rgba(20,80,48,.45);color:#c9f7d8}
 .voix.ko{border-color:var(--rouge-vif);background:rgba(90,25,25,.4);color:#ffc0c0}
+/* ---------- mode caméra ---------- */
+.panneau-cam{display:none;flex-direction:column;gap:6px;flex:1 1 0;min-height:120px}
+.vue-cam{position:relative;flex:1 1 0;min-height:100px;border-radius:16px;overflow:hidden;
+  border:1.5px solid rgba(240,199,94,.45);background:#0d0a07}
+.vue-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d0a07}
+.vue-cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cam-statut{flex:0 0 auto;text-align:center;font-size:clamp(11px,3.2vw,13px);font-weight:600;
+  color:var(--texte-doux);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam-statut.ok{color:var(--vert-clair)}
+.cam-statut.ko{color:#ffb4b4}
+.cam-outils{display:flex;gap:6px;flex:0 0 auto}
+.cam-outils button{flex:1;border:1.5px solid rgba(240,199,94,.4);border-radius:13px;
+  background:rgba(20,12,6,.5);color:var(--texte);font-family:inherit;
+  font-size:clamp(11.5px,3.3vw,13.5px);font-weight:700;padding:clamp(8px,2.4vw,11px) 4px;cursor:pointer}
+.cam-outils button.vert{border-color:var(--vert-clair);background:rgba(20,80,48,.5);color:#d7f8e4}
+.case-flechette.propose{border-color:var(--or);border-style:dashed;color:var(--or-clair);
+  background:rgba(120,85,15,.3);cursor:pointer;animation:battement 1.5s ease-in-out infinite}
+
+#calib-zone{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#0d0a07;
+  border:1.5px solid rgba(240,199,94,.4);margin-bottom:12px;min-height:180px}
+#calib-calque{display:block;width:100%;touch-action:none}
+.calib-tete{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.calib-tete b{font-size:17px;color:var(--or)}
+.calib-tete span{font-size:13px;color:var(--texte-doux)}
+#calib-aide{font-size:14.5px;line-height:1.4;margin-bottom:12px;color:var(--texte)}
+
+.corr-grille{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:11px}
+.corr-grille button{border:2px solid rgba(255,255,255,.28);border-radius:11px;background:rgba(0,0,0,.32);
+  color:#fff;font-family:inherit;font-size:15px;font-weight:700;padding:11px 0;cursor:pointer}
+.corr-mult{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.corr-mult button{border:2px solid rgba(255,255,255,.3);border-radius:13px;background:rgba(0,0,0,.3);
+  color:#fff;font-family:inherit;font-size:15px;font-weight:700;padding:12px 0;cursor:pointer}
+.corr-mult button.choisi{border-color:var(--or);background:rgba(240,199,94,.22);color:var(--or-clair)}
 .liste-scores{padding:7px;border:1.5px solid rgba(240,199,94,.35);border-radius:18px;
   background:rgba(20,12,6,.4);flex:0 1 auto;min-height:0;overflow-y:auto;
   -webkit-overflow-scrolling:touch}
@@ -412,10 +445,24 @@ body.en-jeu{overflow:hidden;position:fixed;inset:0;width:100%}
     <button class="ico" id="btn-menu" title="Menu">☰</button>
   </div>
 
-  <div class="zone-cible">
+  <div class="zone-cible" id="zone-cible">
     <div id="cible-hote"></div>
     <button class="rond-zero" id="btn-zero"><b>0</b><small>RATÉ</small></button>
   </div>
+
+  <div class="panneau-cam" id="panneau-cam">
+    <div class="vue-cam">
+      <video id="cam-video" playsinline muted></video>
+      <canvas id="cam-calque"></canvas>
+    </div>
+    <div class="cam-statut" id="cam-statut">Caméra en préparation…</div>
+    <div class="cam-outils">
+      <button id="cam-valider" class="vert">Valider la volée</button>
+      <button id="cam-saisir">Ajouter à la main</button>
+      <button id="cam-reglage">Recadrer</button>
+    </div>
+  </div>
+  <canvas id="cam-travail" style="display:none"></canvas>
 
   <div class="rangee-saisie" id="rangee-saisie">
     <button class="rond-mult" id="btn-double"><b>2x</b><small>DOUBLE</small></button>
@@ -516,6 +563,30 @@ body.en-jeu{overflow:hidden;position:fixed;inset:0;width:100%}
     </div>
     <button class="btn btn-vert" id="btn-confirme-tournoi">Lancer le tournoi</button>
     <button class="btn btn-gris" id="btn-annule-tournoi">Annuler</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-calib">
+  <div class="boite boite-sombre">
+    <div class="calib-tete"><b>Repérer la cible</b><span id="calib-num">1 / 4</span></div>
+    <div id="calib-aide">—</div>
+    <div id="calib-zone"><canvas id="calib-calque"></canvas></div>
+    <button class="btn btn-vert" id="btn-calib-ok" style="display:none">C'est bon</button>
+    <button class="btn btn-gris" id="btn-calib-reprendre">Reprendre les repères</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-corr">
+  <div class="boite boite-sombre">
+    <h3 class="titre-boite" id="corr-titre">Saisir la fléchette</h3>
+    <div class="corr-mult" id="corr-mult">
+      <button data-m="1" class="choisi">Simple</button>
+      <button data-m="2">Double</button>
+      <button data-m="3">Triple</button>
+    </div>
+    <div class="corr-grille" id="corr-grille"></div>
+    <button class="btn btn-gris" id="btn-corr-suppr">Retirer cette fléchette</button>
+    <button class="btn btn-gris" id="btn-corr-annule">Annuler</button>
   </div>
 </div>
 
@@ -834,7 +905,7 @@ function ajouterJoueur(){
 /* ============================================================
    ÉCRAN ORDRE
    ============================================================ */
-let optDoubleOut = false;
+let optDoubleOut = false, optCamera = false;
 function rendreOrdre(){
   const l=$('#liste-ordre'); l.innerHTML='';
   ordre.forEach((id,i)=>{
@@ -858,14 +929,23 @@ function rendreOrdre(){
     l.appendChild(d);
   });
   const o=$('#options-jeu'); o.innerHTML='';
-  if(choix.type==='x01'){
+  const option=(actif,titre,detail,bascule)=>{
     const d=document.createElement('div');
-    d.className='option-partie';
-    d.innerHTML=`<div class="case">${optDoubleOut?'✓':''}</div>
-      <div class="txt">Finir par un double<small>La dernière fléchette doit être un double ou le centre</small></div>`;
-    if(optDoubleOut) d.classList.add('coche');
-    d.addEventListener('click',()=>{ optDoubleOut=!optDoubleOut; rendreOrdre(); });
+    d.className='option-partie'+(actif?' coche':'');
+    d.innerHTML=`<div class="case">${actif?'✓':''}</div>
+      <div class="txt">${titre}<small>${detail}</small></div>`;
+    d.addEventListener('click',bascule);
     o.appendChild(d);
+  };
+  if(choix.type==='x01'){
+    option(optDoubleOut,'Finir par un double',
+      'La dernière fléchette doit être un double ou le centre',
+      ()=>{ optDoubleOut=!optDoubleOut; rendreOrdre(); });
+  }
+  if(CAM_DISPO){
+    option(optCamera,'Compter avec la caméra',
+      'Le téléphone filme la cible et propose les scores, vous validez',
+      ()=>{ optCamera=!optCamera; rendreOrdre(); });
   }
 }
 function majRangs(){
@@ -910,7 +990,7 @@ function nouvelleManche(reinit){
   });
   const t = ETAT && ETAT.tournoi && !reinit ? ETAT.tournoi : (tournoiEnAttente>0 ? {manches:tournoiEnAttente, num:1, victoires:{}} : null);
   ETAT = {
-    type:choix.type, cible:choix.cible, doubleOut:optDoubleOut,
+    type:choix.type, cible:choix.cible, doubleOut:optDoubleOut, camera:optCamera, propositions:[],
     joueurs:liste, courant:0, flechettes:[], manche:1,
     debut:null, bust:false, fini:false, vainqueur:null, parShanghai:false,
     tournoi:t, hist:[], redo:[]
@@ -920,7 +1000,8 @@ function nouvelleManche(reinit){
 }
 function demarrerTour(){
   const j=ETAT.joueurs[ETAT.courant];
-  ETAT.flechettes=[]; ETAT.bust=false;
+  ETAT.flechettes=[]; ETAT.bust=false; ETAT.propositions=[];
+  if(ETAT.camera){ CAM.ref=null; CAM.tmp=null; CAM.cand=null; }
   ETAT.debut={score:j.score, points:j.points, fermes:fermes(j)};
   rendreJeu();
 }
@@ -1069,28 +1150,55 @@ function rendreJeu(){
   if(tv) $('#bandeau-tournoi').textContent = `Tournoi · manche ${tv.num}/${tv.manches}`;
 
   const shg = ETAT.type==='shanghai';
-  $('#rangee-saisie').style.display = shg?'none':'flex';
-  $('#volee-shanghai').style.display = shg?'flex':'none';
-  $('#btn-zero').style.display = shg?'none':'flex';
-  $('#clavier-x01').style.display = ETAT.type==='x01'?'block':'none';
-  $('#clavier-cricket').style.display = ETAT.type==='cricket'?'block':'none';
-  $('#clavier-shanghai').style.display = shg?'block':'none';
+  const cam = !!ETAT.camera;
+  $('#zone-cible').style.display = cam?'none':'';
+  $('#panneau-cam').style.display = cam?'flex':'none';
+  $('#btn-voix').style.display = (!cam && SR)?'flex':'none';
+  if(cam){
+    $('#rangee-saisie').style.display='flex';
+    $('#btn-double').style.display='none';
+    $('#btn-triple').style.display='none';
+    $('#volee-shanghai').style.display='none';
+    ['#clavier-x01','#clavier-cricket','#clavier-shanghai'].forEach(q=>$(q).style.display='none');
+  }else{
+    $('#rangee-saisie').style.display = shg?'none':'flex';
+    $('#btn-double').style.display='flex';
+    $('#btn-triple').style.display='flex';
+    $('#volee-shanghai').style.display = shg?'flex':'none';
+    $('#btn-zero').style.display = shg?'none':'flex';
+    $('#clavier-x01').style.display = ETAT.type==='x01'?'block':'none';
+    $('#clavier-cricket').style.display = ETAT.type==='cricket'?'block':'none';
+    $('#clavier-shanghai').style.display = shg?'block':'none';
+  }
 
-  const hote = shg ? $('#volee-shanghai') : $('#volee');
+  const props = ETAT.propositions || [];
+  const hote = (shg && !cam) ? $('#volee-shanghai') : $('#volee');
   hote.innerHTML='';
   for(let i=0;i<3;i++){
     const f=ETAT.flechettes[i];
+    const pr = f ? null : props[i-ETAT.flechettes.length];
     const d=document.createElement('div');
-    d.className='case-flechette'+(f?'':' vide');
-    if(!f) d.textContent='–';
-    else if(f.num===0) d.innerHTML='<span>0</span><span class="pv">raté</span>';
+    const v = f || (pr ? {num:pr.num,mult:pr.mult,val:pr.num*pr.mult} : null);
+    d.className='case-flechette'+(v?'':' vide')+(pr?' propose':'');
+    if(!v) d.textContent='–';
+    else if(v.num===0) d.innerHTML='<span>0</span><span class="pv">raté</span>';
     else{
-      const lib=(f.mult===2?'D':f.mult===3?'T':'')+f.num;
-      d.innerHTML = `<span>${lib}</span><span class="pv">${f.val} pt${f.val>1?'s':''}</span>`;
+      const lib=(v.mult===2?'D':v.mult===3?'T':'')+v.num;
+      d.innerHTML = `<span>${lib}</span><span class="pv">${pr?'à valider':v.val+' pt'+(v.val>1?'s':'')}</span>`;
+    }
+    if(pr){
+      const k=i-ETAT.flechettes.length;
+      d.addEventListener('click',()=>corrigerProposition(k));
     }
     hote.appendChild(d);
   }
-  if(shg){
+  if(cam){
+    const bv=$('#cam-valider');
+    bv.disabled = !props.length;
+    bv.style.opacity = props.length?1:.45;
+    bv.textContent = props.length ? ('Valider '+props.length+(props.length>1?' fléchettes':' fléchette')) : 'Valider la volée';
+  }
+  if(shg && !cam){
     $('#sh-s').textContent=ETAT.manche;
     $('#sh-d').textContent='D'+ETAT.manche;
     $('#sh-t').textContent='T'+ETAT.manche;
@@ -1378,6 +1486,418 @@ function traiterDictee(){
 }
 
 /* ============================================================
+   MODE CAMÉRA : détection des fléchettes sur la cible
+   ============================================================ */
+
+/* Géométrie officielle d'une cible, en millimètres depuis le centre. */
+const R_BULL=6.35, R_25=15.9, R_TRI_INT=99, R_TRI_EXT=107, R_DBL_INT=162, R_DBL_EXT=170;
+
+/* Points de calibrage : bord extérieur du double, aux quatre points cardinaux.
+   X vers la droite, Y vers le bas, comme une image. */
+const REPERES = [
+  {cle:'haut',  nom:'20', aide:'Bord EXTÉRIEUR du double, en haut (au-dessus du 20)',  xy:[0,-R_DBL_EXT]},
+  {cle:'droite',nom:'6',  aide:'Bord EXTÉRIEUR du double, à droite (après le 6)',      xy:[R_DBL_EXT,0]},
+  {cle:'bas',   nom:'3',  aide:'Bord EXTÉRIEUR du double, en bas (sous le 3)',         xy:[0,R_DBL_EXT]},
+  {cle:'gauche',nom:'11', aide:'Bord EXTÉRIEUR du double, à gauche (avant le 11)',     xy:[-R_DBL_EXT,0]}
+];
+
+/* ---------- algèbre : homographie à partir de 4 points ---------- */
+function resoudre(A,b){                     // élimination de Gauss, n<=8
+  const n=b.length;
+  for(let i=0;i<n;i++){
+    let p=i;
+    for(let k=i+1;k<n;k++) if(Math.abs(A[k][i])>Math.abs(A[p][i])) p=k;
+    if(Math.abs(A[p][i])<1e-9) return null;
+    [A[i],A[p]]=[A[p],A[i]]; [b[i],b[p]]=[b[p],b[i]];
+    for(let k=i+1;k<n;k++){
+      const f=A[k][i]/A[i][i];
+      for(let j=i;j<n;j++) A[k][j]-=f*A[i][j];
+      b[k]-=f*b[i];
+    }
+  }
+  const x=new Array(n).fill(0);
+  for(let i=n-1;i>=0;i--){
+    let s=b[i];
+    for(let j=i+1;j<n;j++) s-=A[i][j]*x[j];
+    x[i]=s/A[i][i];
+  }
+  return x;
+}
+/* src = points image, dst = points cible en mm */
+function homographie(src,dst){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){
+    const [x,y]=src[i], [u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]); b.push(u);
+    A.push([0,0,0,x,y,1,-v*x,-v*y]); b.push(v);
+  }
+  const h=resoudre(A,b);
+  if(!h) return null;
+  return [h[0],h[1],h[2],h[3],h[4],h[5],h[6],h[7],1];
+}
+function projeter(H,x,y){
+  const w=H[6]*x+H[7]*y+H[8];
+  if(Math.abs(w)<1e-9) return null;
+  return [(H[0]*x+H[1]*y+H[2])/w, (H[3]*x+H[4]*y+H[5])/w];
+}
+
+/* ---------- position cible -> fléchette ---------- */
+function zoneCible(X,Y){
+  const r=Math.hypot(X,Y);
+  if(r<=R_BULL)   return {num:25,mult:2};
+  if(r<=R_25)     return {num:25,mult:1};
+  if(r>R_DBL_EXT) return {num:0, mult:1};
+  let a=Math.atan2(X,-Y)*180/Math.PI;        // 0 en haut, sens horaire
+  if(a<0) a+=360;
+  const num=ORDRE_CIBLE[Math.round(a/18)%20];
+  if(r>R_TRI_INT && r<=R_TRI_EXT) return {num,mult:3};
+  if(r>R_DBL_INT) return {num,mult:2};
+  return {num,mult:1};
+}
+
+const CAM_DISPO = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+/* ---------- état du mode caméra ---------- */
+const CAM = {
+  flux:null, H:null, pts:[], actif:false, pause:false,
+  ref:null, L:0, Haut:0, boucle:null, verrou:null,
+  occupe:false, calme:0, cand:null, repos:0, tipInverse:false
+};
+
+function cvCtx(id){ const c=$('#'+id); return c ? c.getContext('2d',{willReadFrequently:true}) : null; }
+
+async function ouvrirCamera(){
+  try{
+    CAM.flux = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720} },
+      audio:false
+    });
+  }catch(e){
+    statutCam('Caméra refusée. Le clavier reste disponible.','ko');
+    return false;
+  }
+  const v=$('#cam-video');
+  v.srcObject=CAM.flux; v.setAttribute('playsinline',''); v.muted=true;
+  await v.play().catch(()=>{});
+  try{ CAM.verrou = await navigator.wakeLock.request('screen'); }catch(e){}
+  CAM.actif=true;
+  dimensionner();
+  if(!CAM.H) ouvrirCalibrage(); else demarrerBoucle();
+  return true;
+}
+function fermerCamera(){
+  CAM.actif=false;
+  cancelAnimationFrame(CAM.boucle); CAM.boucle=null;
+  if(CAM.flux){ CAM.flux.getTracks().forEach(t=>t.stop()); CAM.flux=null; }
+  if(CAM.verrou){ try{ CAM.verrou.release(); }catch(e){} CAM.verrou=null; }
+}
+function dimensionner(){
+  const v=$('#cam-video');
+  if(!v.videoWidth) { setTimeout(dimensionner,150); return; }
+  const L=240, Haut=Math.round(L*v.videoHeight/v.videoWidth);
+  CAM.L=L; CAM.Haut=Haut;
+  const t=$('#cam-travail'); t.width=L; t.height=Haut;
+  const o=$('#cam-calque');
+  o.width=v.videoWidth>960?960:v.videoWidth;
+  o.height=Math.round(o.width*v.videoHeight/v.videoWidth);
+  CAM.ref=null;
+}
+function statutCam(txt,cls){
+  const e=$('#cam-statut'); if(!e) return;
+  e.textContent=txt; e.className='cam-statut'+(cls?' '+cls:'');
+}
+
+/* ---------- calibrage ---------- */
+function ouvrirCalibrage(){
+  CAM.pts=[]; CAM.pause=true;
+  cancelAnimationFrame(CAM.boucle); CAM.boucle=null;
+  ouvrir('overlay-calib');
+  majCalibrage();
+  clearInterval(CAM.vueCalib);
+  CAM.vueCalib = setInterval(()=>{
+    if(!$('#overlay-calib').classList.contains('actif')){ clearInterval(CAM.vueCalib); return; }
+    dessinerCalibrage();
+  }, 120);
+}
+function majCalibrage(){
+  const i=CAM.pts.length;
+  if(i<4){
+    $('#calib-num').textContent=(i+1)+' / 4';
+    $('#calib-aide').textContent=REPERES[i].aide;
+    $('#btn-calib-ok').style.display='none';
+  }else{
+    $('#calib-num').textContent='Prêt';
+    $('#calib-aide').textContent='Les quatre repères sont posés. Vérifiez que le contour suit bien la cible.';
+    $('#btn-calib-ok').style.display='block';
+  }
+  dessinerCalibrage();
+}
+function dessinerCalibrage(){
+  const c=$('#calib-calque'), v=$('#cam-video');
+  if(!v.videoWidth) return;
+  const larg=c.clientWidth||320;
+  const haut=Math.round(larg*v.videoHeight/v.videoWidth);
+  if(c.width!==larg||c.height!==haut){ c.width=larg; c.height=haut; }
+  const g=c.getContext('2d');
+  g.drawImage(v,0,0,c.width,c.height);
+  const e=c.width/v.videoWidth;
+  CAM.pts.forEach((p,i)=>{
+    const x=p[0]*e, y=p[1]*e;
+    g.strokeStyle='#3ffcf0'; g.lineWidth=2.5;
+    g.beginPath(); g.arc(x,y,11,0,7); g.stroke();
+    g.beginPath(); g.moveTo(x-16,y); g.lineTo(x+16,y); g.moveTo(x,y-16); g.lineTo(x,y+16); g.stroke();
+    g.fillStyle='#3ffcf0'; g.font='bold 15px Poppins,sans-serif';
+    g.fillText(REPERES[i].nom, x+14, y-12);
+  });
+  if(CAM.pts.length===4){
+    const H=homographie(CAM.pts, REPERES.map(r=>r.xy));
+    if(!H) return;
+    const Hinv=homographie(REPERES.map(r=>r.xy), CAM.pts);
+    if(!Hinv) return;
+    g.strokeStyle='rgba(255,214,120,.95)'; g.lineWidth=2;
+    [R_DBL_EXT,R_DBL_INT,R_TRI_EXT,R_TRI_INT,R_25].forEach(R=>{
+      g.beginPath();
+      for(let a=0;a<=360;a+=4){
+        const t=a*Math.PI/180;
+        const p=projeter(Hinv, R*Math.sin(t), -R*Math.cos(t));
+        if(!p) continue;
+        const x=p[0]*e, y=p[1]*e;
+        a===0 ? g.moveTo(x,y) : g.lineTo(x,y);
+      }
+      g.closePath(); g.stroke();
+    });
+    g.strokeStyle='rgba(255,214,120,.5)'; g.lineWidth=1;
+    for(let k=0;k<20;k++){
+      const t=(k*18+9)*Math.PI/180;
+      const a=projeter(Hinv, R_25*Math.sin(t), -R_25*Math.cos(t));
+      const b=projeter(Hinv, R_DBL_EXT*Math.sin(t), -R_DBL_EXT*Math.cos(t));
+      if(!a||!b) continue;
+      g.beginPath(); g.moveTo(a[0]*e,a[1]*e); g.lineTo(b[0]*e,b[1]*e); g.stroke();
+    }
+  }
+}
+function toucheCalibrage(ev){
+  const c=$('#calib-calque'), v=$('#cam-video');
+  if(CAM.pts.length>=4) return;
+  const r=c.getBoundingClientRect();
+  const t=ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+  const x=(t.clientX-r.left)/r.width*v.videoWidth;
+  const y=(t.clientY-r.top)/r.height*v.videoHeight;
+  CAM.pts.push([x,y]);
+  majCalibrage();
+}
+function validerCalibrage(){
+  const H=homographie(CAM.pts, REPERES.map(r=>r.xy));
+  if(!H){ statutCam('Calibrage impossible, reprenez les repères.','ko'); return; }
+  CAM.H=H;
+  try{ localStorage.setItem('flechettes.calib.v1', JSON.stringify({pts:CAM.pts})); }catch(e){}
+  fermer('overlay-calib');
+  CAM.pause=false; CAM.ref=null;
+  demarrerBoucle();
+  statutCam('Lancez vos fléchettes');
+}
+function chargerCalibrage(){
+  try{
+    const s=JSON.parse(localStorage.getItem('flechettes.calib.v1')||'null');
+    if(s && s.pts && s.pts.length===4){
+      CAM.pts=s.pts; CAM.H=homographie(s.pts, REPERES.map(r=>r.xy));
+    }
+  }catch(e){}
+}
+
+/* ---------- détection ---------- */
+function grisDuFlux(){
+  const ctx=cvCtx('cam-travail'); const v=$('#cam-video');
+  if(!ctx || !v.videoWidth) return null;
+  ctx.drawImage(v,0,0,CAM.L,CAM.Haut);
+  const d=ctx.getImageData(0,0,CAM.L,CAM.Haut).data;
+  const g=new Uint8Array(CAM.L*CAM.Haut);
+  for(let i=0,j=0;i<d.length;i+=4,j++) g[j]=(d[i]*77+d[i+1]*151+d[i+2]*28)>>8;
+  return g;
+}
+function demarrerBoucle(){
+  cancelAnimationFrame(CAM.boucle);
+  let dernier=0;
+  const pas=ts=>{
+    CAM.boucle=requestAnimationFrame(pas);
+    if(!CAM.actif || CAM.pause) return;
+    if(ts-dernier<110) return;          // ~9 images par seconde
+    dernier=ts;
+    analyser();
+  };
+  CAM.boucle=requestAnimationFrame(pas);
+}
+function diffCount(a,b,seuil){
+  let n=0;
+  for(let i=0;i<a.length;i++) if(Math.abs(a[i]-b[i])>seuil) n++;
+  return n;
+}
+function analyser(){
+  if($('#overlay-turn').classList.contains('actif')) return;
+  if($('#overlay-victory').classList.contains('actif')) return;
+  const g=grisDuFlux(); if(!g) return;
+
+  /* Prise d'image de référence : on attend que la scène soit immobile,
+     le temps que le joueur retire ses fléchettes et s'écarte. */
+  if(!CAM.ref){
+    if(!CAM.tmp){ CAM.tmp=g; CAM.stab=0; statutCam('Mise au point…'); return; }
+    if(diffCount(g,CAM.tmp,26) < g.length*0.006){
+      CAM.stab=(CAM.stab||0)+1;
+      if(CAM.stab>=5){ CAM.ref=g; CAM.tmp=null; CAM.stab=0; statutCam('Lancez vos fléchettes'); }
+    }else{ CAM.tmp=g; CAM.stab=0; statutCam('Mise au point…'); }
+    return;
+  }
+  const L=CAM.L, H=CAM.Haut, ref=CAM.ref, SEUIL=26;
+  let n=0, sx=0, sy=0, minx=L, maxx=0, miny=H, maxy=0;
+  const pts=[];
+  for(let y=0;y<H;y++){
+    for(let x=0;x<L;x++){
+      const i=y*L+x;
+      if(Math.abs(g[i]-ref[i])>SEUIL){
+        n++; sx+=x; sy+=y;
+        if(x<minx)minx=x; if(x>maxx)maxx=x;
+        if(y<miny)miny=y; if(y>maxy)maxy=y;
+        if(pts.length<4000) pts.push(x,y);
+      }
+    }
+  }
+  const total=L*H, part=n/total;
+
+  if(part>0.10){                        // quelqu'un passe devant la cible
+    CAM.occupe=true; CAM.calme=0; CAM.cand=null;
+    statutCam('Cible masquée…');
+    return;
+  }
+  if(n<18){                             // rien de neuf
+    CAM.calme++;
+    if(CAM.occupe && CAM.calme>4){ CAM.occupe=false; CAM.ref=g; statutCam('Lancez vos fléchettes'); }
+    CAM.cand=null;
+    return;
+  }
+  CAM.calme=0;
+  if(CAM.occupe) return;                // on attend que la scène se calme
+
+  const larg=maxx-minx, haut=maxy-miny;
+  if(larg>L*0.5 || haut>H*0.6){ CAM.cand=null; return; }   // trop gros pour une fléchette
+
+  const cx=sx/n, cy=sy/n;
+  if(CAM.cand && Math.hypot(cx-CAM.cand.cx, cy-CAM.cand.cy)<4){
+    CAM.cand.n++;
+    if(CAM.cand.n>=3){                  // tache stable : une fléchette s'est plantée
+      poserProposition(pts, cx, cy);
+      CAM.ref=g; CAM.cand=null; CAM.calme=0;
+    }
+  }else{
+    CAM.cand={cx,cy,n:1};
+  }
+}
+/* Extrémités de la tache le long de son axe principal : la pointe est
+   celle dont le rayon sur la cible est le plus petit (le fût et les ailettes,
+   plus proches de l'objectif, se projettent vers l'extérieur). */
+function pointeDe(pts, cx, cy){
+  let xx=0,yy=0,xy=0;
+  for(let i=0;i<pts.length;i+=2){
+    const dx=pts[i]-cx, dy=pts[i+1]-cy;
+    xx+=dx*dx; yy+=dy*dy; xy+=dx*dy;
+  }
+  const m=pts.length/2; xx/=m; yy/=m; xy/=m;
+  const tr=xx+yy, det=xx*yy-xy*xy;
+  const l1=tr/2+Math.sqrt(Math.max(tr*tr/4-det,0));
+  let vx=xy, vy=l1-xx;
+  if(Math.hypot(vx,vy)<1e-6){ vx=1; vy=0; }
+  const nn=Math.hypot(vx,vy); vx/=nn; vy/=nn;
+  let tmin=1e9,tmax=-1e9,pmin=null,pmax=null;
+  for(let i=0;i<pts.length;i+=2){
+    const t=(pts[i]-cx)*vx+(pts[i+1]-cy)*vy;
+    if(t<tmin){ tmin=t; pmin=[pts[i],pts[i+1]]; }
+    if(t>tmax){ tmax=t; pmax=[pts[i],pts[i+1]]; }
+  }
+  return [pmin,pmax];
+}
+function poserProposition(pts, cx, cy){
+  if(!CAM.H) return;
+  if(!ETAT || ETAT.fini) return;
+  const props = ETAT.propositions || [];
+  if(props.length + ETAT.flechettes.length >= 3) { statutCam('Volée complète, validez','ok'); return; }
+
+  const e = $('#cam-video').videoWidth / CAM.L;     // retour à l'échelle de la vidéo
+  const [a,b] = pointeDe(pts, cx, cy);
+  const cands = [a,b].filter(Boolean).map(p=>{
+    const q = projeter(CAM.H, p[0]*e, p[1]*e);
+    return q ? {p, q, r:Math.hypot(q[0],q[1])} : null;
+  }).filter(Boolean);
+  if(!cands.length) return;
+  cands.sort((u,w)=>u.r-w.r);
+  const choisi = CAM.tipInverse ? cands[cands.length-1] : cands[0];
+  const d = zoneCible(choisi.q[0], choisi.q[1]);
+
+  ETAT.propositions = props.concat([{num:d.num, mult:d.mult, img:choisi.p}]);
+  marquerImpact(choisi.p);
+  rendreJeu();
+  statutCam('Fléchette détectée : '+libelle(d), 'ok');
+}
+function marquerImpact(p){
+  const c=$('#cam-calque'); if(!c) return;
+  const g=c.getContext('2d');
+  const e=c.width/CAM.L;
+  g.clearRect(0,0,c.width,c.height);
+  g.strokeStyle='#3ffcf0'; g.lineWidth=3;
+  g.beginPath(); g.arc(p[0]*e,p[1]*e,14,0,7); g.stroke();
+  g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(p[0]*e-20,p[1]*e); g.lineTo(p[0]*e+20,p[1]*e);
+  g.moveTo(p[0]*e,p[1]*e-20); g.lineTo(p[0]*e,p[1]*e+20); g.stroke();
+  setTimeout(()=>{ try{ g.clearRect(0,0,c.width,c.height); }catch(e){} }, 2500);
+}
+
+/* ---------- validation de la volée ---------- */
+function validerVolee(){
+  const props = (ETAT && ETAT.propositions) || [];
+  if(!props.length) return;
+  ETAT.propositions = [];
+  props.forEach(d=>{
+    if(!ETAT || ETAT.fini || ETAT.bust || ETAT.flechettes.length>=3) return;
+    lancer(d.num, d.mult);
+  });
+  CAM.ref=null;
+  rendreJeu();
+}
+function viderPropositions(){
+  if(ETAT) ETAT.propositions=[];
+  CAM.ref=null;
+  statutCam('Propositions effacées');
+  rendreJeu();
+}
+let corrMult=1;
+function corrigerProposition(i){
+  CAM.ixCorrige = i;
+  corrMult = 1;
+  const pr = (i!==null && ETAT.propositions) ? ETAT.propositions[i] : null;
+  if(pr) corrMult = pr.mult;
+  $('#corr-titre').textContent = pr ? 'Corriger la fléchette' : 'Ajouter une fléchette';
+  $('#btn-corr-suppr').style.display = pr ? 'block' : 'none';
+  $$('#corr-mult button').forEach(b=>b.classList.toggle('choisi', +b.dataset.m===corrMult));
+  ouvrir('overlay-corr');
+}
+function appliquerCorrection(num){
+  if(!ETAT) return;
+  const mult = (num===0 || (num===25 && corrMult===3)) ? 1 : corrMult;
+  const d = {num, mult};
+  ETAT.propositions = ETAT.propositions || [];
+  if(CAM.ixCorrige!==null && CAM.ixCorrige!==undefined && ETAT.propositions[CAM.ixCorrige]){
+    ETAT.propositions[CAM.ixCorrige] = d;
+  }else if(ETAT.propositions.length + ETAT.flechettes.length < 3){
+    ETAT.propositions.push(d);
+  }
+  fermer('overlay-corr');
+  rendreJeu();
+}
+function retirerProposition(){
+  if(ETAT && ETAT.propositions && CAM.ixCorrige!==null) ETAT.propositions.splice(CAM.ixCorrige,1);
+  fermer('overlay-corr');
+  rendreJeu();
+}
+
+/* ============================================================
    BRANCHEMENTS
    ============================================================ */
 function construireClaviers(){
@@ -1412,7 +1932,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     for(let i=ordre.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [ordre[i],ordre[k]]=[ordre[k],ordre[i]]; }
     rendreOrdre(); });
   $('#btn-retour-joueurs').addEventListener('click',()=>montrer('screen-players'));
-  $('#btn-commencer').addEventListener('click',()=>{ nouvelleManche(true); montrer('screen-game'); sauverPartie(); });
+  $('#btn-commencer').addEventListener('click',()=>{
+    nouvelleManche(true); montrer('screen-game'); sauverPartie();
+    if(optCamera){ chargerCalibrage(); ouvrirCamera(); }
+  });
 
   $('#btn-double').addEventListener('click',()=>armer(2));
   $('#btn-triple').addEventListener('click',()=>armer(3));
@@ -1438,14 +1961,37 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     fermer('overlay-victory'); ouvrir('overlay-newgame'); });
   $('#btn-memes').addEventListener('click',()=>{ fermer('overlay-newgame'); tournoiEnAttente=0; nouvelleManche(true); sauverPartie(); });
-  $('#btn-changer').addEventListener('click',()=>{ fermer('overlay-newgame'); ETAT=null; sauverPartie(); montrer('screen-players'); rendreJoueurs(); });
+  $('#btn-changer').addEventListener('click',()=>{ fermer('overlay-newgame'); fermerCamera(); ETAT=null; sauverPartie(); montrer('screen-players'); rendreJoueurs(); });
   $('#btn-annule-ng').addEventListener('click',()=>{ fermer('overlay-newgame'); ouvrir('overlay-victory'); });
 
   $('#btn-menu').addEventListener('click',()=>ouvrir('overlay-menu'));
   $('#btn-ferme-menu').addEventListener('click',()=>fermer('overlay-menu'));
   $('#menu-regles').addEventListener('click',()=>{ fermer('overlay-menu'); afficherRegles(ETAT.type); });
-  $('#menu-quitter').addEventListener('click',()=>{ fermer('overlay-menu'); ETAT=null; sauverPartie(); montrer('screen-home'); });
+  $('#menu-quitter').addEventListener('click',()=>{ fermer('overlay-menu'); fermerCamera(); ETAT=null; sauverPartie(); montrer('screen-home'); });
   $('#btn-ferme-regles').addEventListener('click',()=>fermer('overlay-rules'));
+
+  /* mode caméra */
+  $('#cam-valider').addEventListener('click',validerVolee);
+  $('#cam-saisir').addEventListener('click',()=>corrigerProposition(null));
+  $('#cam-reglage').addEventListener('click',ouvrirCalibrage);
+  $('#calib-calque').addEventListener('click',toucheCalibrage);
+  $('#btn-calib-ok').addEventListener('click',validerCalibrage);
+  $('#btn-calib-reprendre').addEventListener('click',()=>{ CAM.pts=[]; majCalibrage(); });
+  $$('#corr-mult button').forEach(b=>b.addEventListener('click',()=>{
+    corrMult=+b.dataset.m;
+    $$('#corr-mult button').forEach(x=>x.classList.toggle('choisi',x===b));
+  }));
+  const cg=$('#corr-grille');
+  for(let n=1;n<=20;n++){
+    const b=document.createElement('button'); b.textContent=n;
+    b.addEventListener('click',()=>appliquerCorrection(n)); cg.appendChild(b);
+  }
+  [[25,'25'],[0,'Raté']].forEach(([n,lib])=>{
+    const b=document.createElement('button'); b.textContent=lib;
+    b.addEventListener('click',()=>appliquerCorrection(n)); cg.appendChild(b);
+  });
+  $('#btn-corr-suppr').addEventListener('click',retirerProposition);
+  $('#btn-corr-annule').addEventListener('click',()=>fermer('overlay-corr'));
   $('#menu-voix').addEventListener('click',()=>{ fermer('overlay-menu'); afficherRegles('voix'); });
 
   if(SR){
@@ -1475,7 +2021,10 @@ function reprendrePartie(){
   ETAT=s; ETAT.hist=ETAT.hist||[]; ETAT.redo=[];
   choix={type:ETAT.type, cible:ETAT.cible}; optDoubleOut=ETAT.doubleOut;
   ordre=ETAT.joueurs.map(p=>p.id);
+  ETAT.propositions = ETAT.propositions || [];
+  optCamera = !!ETAT.camera;
   montrer('screen-game'); multArme=1; majClavier(); rendreJeu();
+  if(ETAT.camera){ chargerCalibrage(); ouvrirCamera(); }
 }
 </script>
 </body>
